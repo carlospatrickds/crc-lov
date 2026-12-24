@@ -108,6 +108,9 @@ export const NOTE_STORAGE_KEYS: Record<NoteCategory, string> = {
   informatics: "quadrixInformaticsNotes",
 };
 
+/** Guarda só a trilha atual, para a cor certa aparecer antes de o app carregar. */
+export const THEME_STORAGE_KEY = "crcpe_trilha_cor";
+
 export const EXAM_LABELS: Record<ExamId, string> = {
   UFPE: "UFPE · Administrador",
   CRC: "CRC-PE · Analista",

@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { AppShell } from "@/components/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { StudyProvider } from "@/lib/study-store";
+import { THEME_STORAGE_KEY } from "@/lib/study-types";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -109,10 +110,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Roda antes da primeira pintura: evita o site piscar em verde nas outras trilhas.
+const examColorScript = `try{var e=localStorage.getItem("${THEME_STORAGE_KEY}");if(e)document.documentElement.dataset.exam=e}catch(_){}`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: examColorScript }} />
         <HeadContent />
       </head>
       <body>

@@ -1,8 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BarChart3, BookOpen, CalendarRange, CircleCheckBig, Clock3, Home, ListChecks, Play, Target } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { topicSets } from "@/data/topics";
+import { useStudy } from "@/lib/study-store";
+import { THEME_STORAGE_KEY, type StudyTopic } from "@/lib/study-types";
+import { getCurrentTopic } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
+
+const topics = topicSets.topics as StudyTopic[];
 
 const navigation = [
   { to: "/", label: "Hoje", icon: Home },
@@ -47,8 +53,20 @@ function MobileNav() {
   );
 }
 
+/** Aplica a cor da trilha do bloco atual em todo o site. */
+function useExamColor() {
+  const { state, hydrated } = useStudy();
+  const exam = getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
+  useEffect(() => {
+    if (!hydrated) return;
+    document.documentElement.dataset["exam"] = exam;
+    try { window.localStorage.setItem(THEME_STORAGE_KEY, exam); } catch { /* sem armazenamento: a cor só demora a aparecer */ }
+  }, [exam, hydrated]);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const focusPage = useRouterState({ select: (state) => state.matches.some((match) => match.routeId === "/foco") });
+  useExamColor();
   if (focusPage) return <div className="bg-[var(--focus-background)] pb-20 lg:pb-0">{children}<MobileNav /></div>;
 
   return (
