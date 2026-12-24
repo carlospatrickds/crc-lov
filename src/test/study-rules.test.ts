@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { isExamOpen, openExams, openTopics } from "@/lib/exam-calendar";
 import { compareWithExam, estimateFor } from "@/lib/exam-weight";
+import { priorities } from "@/data/priorities";
 import { incidence } from "@/data/incidence";
 import { frequencyText, topicIncidence } from "@/lib/incidence";
 import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
-import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
+import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, normalizeText, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
 import { questionSets } from "@/data/questions";
 import type { FocusTimer, StudySession, StudyTopic } from "@/lib/study-types";
@@ -192,5 +193,19 @@ describe("raio-x por assunto", () => {
     expect(frequencyText(0.31)).toBe("≈ 1 questão a cada 3 provas");
     const topic = topics.find((item) => item.id === "UFPE|2|0|0");
     expect(topic && topicIncidence(topic)).toBeNull();
+  });
+});
+
+describe("ordem de prioridade", () => {
+  it("cada passo tem incidência medida e um link que encontra o assunto", () => {
+    const crc = topics.filter((topic) => topic.exam === "CRC");
+    for (const step of priorities.flatMap((track) => track.steps)) {
+      const wanted = crc.filter((topic) => step.topics.includes(topic.id.slice(4)));
+      expect(wanted).toHaveLength(step.topics.length);
+      expect(incidence.some((group) => group.rows.some((row) => row.average > 0 && row.topics.some((topic) => step.topics.includes(topic))))).toBe(true);
+      const query = normalizeText(step.query);
+      const found = crc.filter((topic) => normalizeText(`${topic.title} ${topic.section} ${topic.group}`).includes(query));
+      expect(found.some((topic) => wanted.includes(topic))).toBe(true);
+    }
   });
 });
