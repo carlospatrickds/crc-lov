@@ -17,9 +17,9 @@ const weekdays = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 export const Route = createFileRoute("/plano")({
   head: () => ({ meta: [
-    { title: "Plano de estudos · Clara" },
+    { title: "Plano de estudos · CRC-PE" },
     { name: "description", content: "Plano em três fases para UFPE e CRC-PE, rodízio semanal e estratégias operacionais para TDAH." },
-    { property: "og:title", content: "Plano de estudos · Clara" },
+    { property: "og:title", content: "Plano de estudos · CRC-PE" },
     { property: "og:description", content: "Um plano para orientar, não para virar dívida." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

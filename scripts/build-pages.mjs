@@ -30,7 +30,7 @@ const result = spawnSync("bun", ["run", "build"], {
   env: { ...process.env, CLARA_GITHUB_PAGES: "true", VITE_GITHUB_PAGES: "true", VITE_PAGES_BASE: base, CLARA_PAGES_PUBLIC: publicDir },
 });
 if (result.status !== 0) process.exit(result.status || 1);
-const routes = ["", "topicos/", "biblioteca/", "quadrix/", "plano/", "progresso/", "foco/", "simulado/regimento/", "simulado/etica/", "simulado/decreto-lei/"];
+const routes = ["", "topicos/", "biblioteca/", "quadrix/", "plano/", "horas/", "progresso/", "foco/", "simulado/regimento/", "simulado/etica/", "simulado/decreto-lei/"];
 for (const route of routes) await readFile(join("dist/client", route, "index.html"));
 await writeFile("dist/client/.nojekyll", "");
 console.log(`GitHub Pages pronto: ${routes.length} páginas, 4 PDFs, caminho ${base}`);

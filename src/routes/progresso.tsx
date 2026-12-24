@@ -22,9 +22,9 @@ const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export const Route = createFileRoute("/progresso")({
   head: () => ({ meta: [
-    { title: "Meu progresso · Clara" },
+    { title: "Meu progresso · CRC-PE" },
     { name: "description", content: "Acompanhe sessões, tópicos, questões e concentração, e exporte seu histórico ou backup completo." },
-    { property: "og:title", content: "Meu progresso · Clara" },
+    { property: "og:title", content: "Meu progresso · CRC-PE" },
     { property: "og:description", content: "Veja o caminho percorrido sem transformar números em cobrança." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

@@ -1,4 +1,4 @@
-# Clara · UFPE + CRC-PE
+# CRC-PE · Painel de estudos
 
 ## Publicar no GitHub Pages
 
@@ -7,7 +7,7 @@
 3. Na aba **Actions**, abra **Publicar Clara no GitHub Pages**. Se não iniciou automaticamente, clique em **Run workflow**.
 4. Quando terminar, o endereço aparece em **Settings → Pages** e no resultado da publicação.
 
-O pacote para Pages inclui os quatro PDFs em `pages-public/legislacao`. O comando `bun run build:pages` gera dez páginas estáticas em `dist/client`, sem servidor. A publicação detecta automaticamente o nome do repositório, inclusive repositórios `usuario.github.io`. Para gerar manualmente: `VITE_PAGES_BASE=/nome-do-repositorio/ bun run build:pages`.
+O pacote para Pages inclui os quatro PDFs em `pages-public/legislacao`. O comando `bun run build:pages` gera onze páginas estáticas em `dist/client`, sem servidor. A publicação detecta automaticamente o nome do repositório, inclusive repositórios `usuario.github.io`. Para gerar manualmente: `VITE_PAGES_BASE=/nome-do-repositorio/ bun run build:pages`.
 
 Seu progresso fica no navegador e não é enviado ao GitHub. Ao mudar da Lovable para o Pages, exporte seu backup em **Progresso** e importe no novo endereço. Links de aulas e fontes oficiais continuam precisando de internet.
 

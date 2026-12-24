@@ -12,6 +12,7 @@ import type {
   TopicLink,
 } from "@/lib/study-types";
 import { NOTE_STORAGE_KEYS } from "@/lib/study-types";
+import { isLocalDateTime } from "@/lib/study-utils";
 
 const STORAGE_KEY = "edital_estudos_ufpe_crcpe_v2";
 const READING_KEY = "cfc_estudos_legislacao_v1";
@@ -31,6 +32,7 @@ export function createDefaultState(): StudyState {
     timer: null,
     distractions: [],
     preferredExam: "CRC",
+    selectedTopicId: null,
     preferredDuration: 25,
     profile: "adm",
   };
@@ -77,6 +79,8 @@ function normalizeState(value: unknown): StudyState {
       focus: String(item["focus"] ?? ""),
       notes: String(item["notes"] ?? ""),
       ...(item["source"] === "focus" ? { source: "focus" as const } : {}),
+      ...(isLocalDateTime(item["startedAt"]) && isLocalDateTime(item["endedAt"]) ? { startedAt: item["startedAt"], endedAt: item["endedAt"] } : {}),
+      ...(Number(item["pauses"]) > 0 ? { pauses: Math.floor(Number(item["pauses"])) } : {}),
     })),
     notes,
     reading: raw["reading"] && typeof raw["reading"] === "object" ? raw["reading"] as Record<string, boolean> : {},
@@ -84,6 +88,7 @@ function normalizeState(value: unknown): StudyState {
     timer: raw["timer"] && typeof raw["timer"] === "object" ? raw["timer"] as FocusTimer : null,
     distractions: Array.isArray(raw["distractions"]) ? raw["distractions"] as DistractionNote[] : [],
     preferredExam: ["UFPE", "CRC", "ASSISTENTE", "CONTADOR_U", "CONTADOR_C", "COMUM"].includes(String(preferredExam)) ? preferredExam as ExamId : "CRC",
+    selectedTopicId: typeof raw["selectedTopicId"] === "string" ? raw["selectedTopicId"] : null,
     preferredDuration: [10, 15, 25, 45].includes(duration) ? duration : 25,
     profile: ["adm", "ass", "con"].includes(String(profile)) ? profile as StudyProfile : "adm",
   };
@@ -117,6 +122,7 @@ type StudyContextValue = {
   addDistraction: (text: string) => void;
   removeDistraction: (id: string) => void;
   setPreferredExam: (exam: ExamId) => void;
+  setSelectedTopic: (id: string | null) => void;
   setPreferredDuration: (minutes: number) => void;
   setProfile: (profile: StudyProfile) => void;
   importState: (value: unknown) => boolean;
@@ -153,7 +159,9 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   const setDone = useCallback((ids: string[], done: boolean) => setState((previous) => {
     const next = { ...previous.done };
     ids.forEach((id) => { next[id] = done; });
-    return { ...previous, done: next };
+    // Ao concluir o tópico escolhido, a sugestão automática volta a valer.
+    const finishedSelected = done && previous.selectedTopicId !== null && ids.includes(previous.selectedTopicId);
+    return { ...previous, done: next, selectedTopicId: finishedSelected ? null : previous.selectedTopicId };
   }), []);
 
   const setLink = useCallback((id: string, kind: keyof TopicLink, value: string) => setState((previous) => ({
@@ -176,7 +184,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   const setTimer = useCallback((timer: FocusTimer | null) => setState((previous) => ({ ...previous, timer })), []);
   const addDistraction = useCallback((text: string) => setState((previous) => ({ ...previous, distractions: [...previous.distractions, { id: makeId(), text, date: new Date().toISOString() }] })), []);
   const removeDistraction = useCallback((id: string) => setState((previous) => ({ ...previous, distractions: previous.distractions.filter((note) => note.id !== id) })), []);
-  const setPreferredExam = useCallback((preferredExam: ExamId) => setState((previous) => ({ ...previous, preferredExam })), []);
+  const setPreferredExam = useCallback((preferredExam: ExamId) => setState((previous) => ({ ...previous, preferredExam, selectedTopicId: null })), []);
+  const setSelectedTopic = useCallback((selectedTopicId: string | null) => setState((previous) => ({ ...previous, selectedTopicId })), []);
   const setPreferredDuration = useCallback((preferredDuration: number) => setState((previous) => ({ ...previous, preferredDuration })), []);
   const setProfile = useCallback((profile: StudyProfile) => setState((previous) => ({ ...previous, profile })), []);
   const importState = useCallback((value: unknown) => {
@@ -189,8 +198,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StudyContextValue>(() => ({
     state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading,
-    saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setPreferredDuration, setProfile, importState,
-  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setPreferredDuration, setProfile, importState]);
+    saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState,
+  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState]);
 
   return <StudyContext.Provider value={value}>{children}</StudyContext.Provider>;
 }

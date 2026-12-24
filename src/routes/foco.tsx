@@ -12,17 +12,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
-import { elapsedForTimer, formatTimer, getNextTopic, localDateString, remainingForTimer } from "@/lib/study-utils";
+import { elapsedForTimer, formatTimer, getNextTopic, localDateString, remainingForTimer, timerWindow } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
+import { TopicSearch } from "@/components/topic-search";
 
 const topics = topicSets.topics as StudyTopic[];
 
 export const Route = createFileRoute("/foco")({
   head: () => ({
     meta: [
-      { title: "Modo de foco · Clara" },
+      { title: "Modo de foco · CRC-PE" },
       { name: "description", content: "Uma tela tranquila para concluir um bloco de estudos por vez, com pausa e retomada." },
-      { property: "og:title", content: "Modo de foco · Clara" },
+      { property: "og:title", content: "Modo de foco · CRC-PE" },
       { property: "og:description", content: "Somente sua atividade, um cronômetro e espaço para guardar distrações." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,10 +33,10 @@ export const Route = createFileRoute("/foco")({
 });
 
 function FocusPage() {
-  const { state, hydrated, setPreferredExam, setPreferredDuration, setTimer, addDistraction, addSession, setDone } = useStudy();
+  const { state, hydrated, setPreferredExam, setSelectedTopic, setPreferredDuration, setTimer, addDistraction, addSession, setDone } = useStudy();
   const navigate = useNavigate();
   const suggested = getNextTopic(topics, state);
-  const [selectedExam, setSelectedExam] = useState<ExamId>(state.preferredExam);
+  const [selectedExam, setSelectedExam] = useState<ExamId>(suggested?.exam ?? state.preferredExam);
   const [selectedTopicId, setSelectedTopicId] = useState(suggested?.id ?? "");
   const [now, setNow] = useState(Date.now());
   const [distraction, setDistraction] = useState("");
@@ -48,12 +49,12 @@ function FocusPage() {
   const completedRef = useRef(false);
   const timer = state.timer;
   const topic = timer ? topics.find((item) => item.id === timer.topicId) : topics.find((item) => item.id === selectedTopicId);
-  const examTopics = useMemo(() => topics.filter((item) => item.exam === selectedExam && !state.done[item.id]), [selectedExam, state.done]);
+  const examTopics = useMemo(() => topics.filter((item) => item.exam === selectedExam && (!state.done[item.id] || item.id === selectedTopicId)), [selectedExam, selectedTopicId, state.done]);
 
   useEffect(() => {
     if (!hydrated || timer) return;
     const next = getNextTopic(topics, state);
-    setSelectedExam(state.preferredExam);
+    setSelectedExam(next?.exam ?? state.preferredExam);
     setSelectedTopicId(next?.id ?? "");
   }, [hydrated]); // apenas na restauração da sessão
 
@@ -68,14 +69,14 @@ function FocusPage() {
 
   useEffect(() => {
     if (!timer) return;
-    document.title = `${formatTimer(remaining)} · ${timer.running ? "em foco" : "em pausa"} · Clara`;
-    return () => { document.title = "Clara · Seu próximo passo nos estudos"; };
+    document.title = `${formatTimer(remaining)} · ${timer.running ? "em foco" : "em pausa"} · CRC-PE`;
+    return () => { document.title = "CRC-PE · Seu próximo passo nos estudos"; };
   }, [remaining, timer?.running]);
 
   useEffect(() => {
     if (!timer || remaining > 0 || completedRef.current) return;
     completedRef.current = true;
-    setTimer({ ...timer, elapsedSeconds: timer.totalSeconds, startedAt: null, running: false });
+    setTimer({ ...timer, elapsedSeconds: timer.totalSeconds, startedAt: null, running: false, ...(timer.startedAt ? { lastActiveAt: timer.startedAt + (timer.totalSeconds - timer.elapsedSeconds) * 1000 } : {}) });
     setFinishOpen(true);
   }, [remaining, timer, setTimer]);
 
@@ -86,20 +87,29 @@ function FocusPage() {
     setSelectedTopicId(first?.id ?? "");
   }
 
+  function chooseTopic(id: string) {
+    const chosen = topics.find((item) => item.id === id);
+    if (!chosen) return;
+    setSelectedExam(chosen.exam);
+    setSelectedTopicId(id);
+    setSelectedTopic(id);
+  }
+
   function start() {
     if (!selectedTopicId) return;
     completedRef.current = false;
-    setTimer({ topicId: selectedTopicId, totalSeconds: state.preferredDuration * 60, elapsedSeconds: 0, startedAt: Date.now(), running: true });
+    setTimer({ topicId: selectedTopicId, totalSeconds: state.preferredDuration * 60, elapsedSeconds: 0, startedAt: Date.now(), running: true, firstStartedAt: Date.now(), pauses: 0 });
     setNow(Date.now());
   }
 
   function togglePause() {
     if (!timer) return;
     if (timer.running) {
-      setTimer({ ...timer, elapsedSeconds: elapsedForTimer(timer), startedAt: null, running: false });
+      setTimer({ ...timer, elapsedSeconds: elapsedForTimer(timer), startedAt: null, running: false, lastActiveAt: Date.now() });
     } else {
       completedRef.current = false;
-      setTimer({ ...timer, startedAt: Date.now(), running: true });
+      const restarting = timer.elapsedSeconds === 0;
+      setTimer({ ...timer, startedAt: Date.now(), running: true, ...(restarting ? { firstStartedAt: Date.now(), pauses: 0 } : { pauses: (timer.pauses ?? 0) + 1 }) });
       setNow(Date.now());
     }
   }
@@ -123,7 +133,8 @@ function FocusPage() {
     const minutes = Math.max(1, Math.round(elapsedForTimer(timer) / 60));
     const questionCount = Math.max(0, Number(questions) || 0);
     const correctCount = Math.min(questionCount, Math.max(0, Number(correct) || 0));
-    addSession({ date: localDateString(), exam: topic.examLabel, subject: topic.section, minutes, topic: topic.title, questions: questionCount, correct: correctCount, focus: focusLevel, notes: "Sessão realizada no modo de foco.", source: "focus" });
+    const window = timerWindow(timer);
+    addSession({ date: window.startedAt?.slice(0, 10) ?? localDateString(), exam: topic.examLabel, subject: topic.section, minutes, topic: topic.title, questions: questionCount, correct: correctCount, focus: focusLevel, notes: "Sessão realizada no modo de foco.", source: "focus", ...window });
     if (markDone) setDone([topic.id], true);
     setTimer(null);
     setFinishOpen(false);
@@ -138,7 +149,7 @@ function FocusPage() {
     <div className="min-h-dvh bg-[var(--focus-background)]">
       <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Sair do foco</Link>
-        <span className="font-serif text-2xl font-semibold">clara.</span>
+        <span className="font-serif text-2xl font-semibold">CRC-PE</span>
         <span className="w-[104px] text-right text-xs text-muted-foreground">{timer ? (timer.running ? "em andamento" : "em pausa") : "preparar"}</span>
       </header>
 
@@ -150,7 +161,8 @@ function FocusPage() {
               <div className="space-y-2"><Label>Concurso / trilha</Label><Select value={selectedExam} onValueChange={(value) => changeExam(value as ExamId)}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(EXAM_LABELS).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
               <div className="space-y-2"><Label htmlFor="focus-duration">Duração</Label><div id="focus-duration" className="grid grid-cols-4 gap-2" role="group" aria-label="Duração do bloco">{[10, 15, 25, 45].map((minutes) => <button key={minutes} type="button" onClick={() => setPreferredDuration(minutes)} className={cn("h-11 rounded-xl border text-sm font-semibold transition-colors", state.preferredDuration === minutes ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")} aria-pressed={state.preferredDuration === minutes}>{minutes}<span className="ml-0.5 text-xs font-normal">min</span></button>)}</div></div>
             </div>
-            <div className="mt-5 space-y-2"><Label>Atividade deste bloco</Label><Select value={selectedTopicId} onValueChange={setSelectedTopicId}><SelectTrigger className="h-auto min-h-11 rounded-xl py-3 whitespace-normal"><SelectValue placeholder="Escolha um tópico" /></SelectTrigger><SelectContent>{(examTopics.length ? examTopics : topics.filter((item) => item.exam === selectedExam)).map((item) => <SelectItem key={item.id} value={item.id} className="py-2"><span className="line-clamp-2 text-left">{item.section} · {item.title}</span></SelectItem>)}</SelectContent></Select></div>
+            <TopicSearch className="mt-5" onSelect={(item) => chooseTopic(item.id)} />
+            <div className="mt-5 space-y-2"><Label>Atividade deste bloco</Label><Select value={selectedTopicId} onValueChange={chooseTopic}><SelectTrigger className="h-auto min-h-11 rounded-xl py-3 whitespace-normal"><SelectValue placeholder="Escolha um tópico" /></SelectTrigger><SelectContent>{(examTopics.length ? examTopics : topics.filter((item) => item.exam === selectedExam)).map((item) => <SelectItem key={item.id} value={item.id} className="py-2"><span className="line-clamp-2 text-left">{item.section} · {item.title}</span></SelectItem>)}</SelectContent></Select></div>
             {topic ? <div className="mt-5 rounded-xl bg-muted/60 p-4"><p className="text-xs font-semibold text-primary">{topic.section}</p><p className="mt-1 text-sm leading-relaxed font-medium">{topic.title}</p></div> : null}
             <Button size="lg" className="mt-6 h-13 w-full rounded-xl text-base" onClick={start} disabled={!selectedTopicId}><CirclePlay className="size-5" />Começar bloco de {state.preferredDuration} minutos</Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">Você poderá pausar ou encerrar antes. Não há sequência a perder.</p>

@@ -17,7 +17,7 @@ describe("App routing", () => {
 
   it("adds the GitHub repository path to study links", () => {
     const router = createRouter({ routeTree, basepath: "/meu-guia/", trailingSlash: "always", context: { queryClient: new QueryClient() } });
-    for (const path of ["", "topicos", "biblioteca", "quadrix", "plano", "progresso", "foco", "simulado/regimento", "simulado/etica", "simulado/decreto-lei"]) {
+    for (const path of ["", "topicos", "biblioteca", "quadrix", "plano", "horas", "progresso", "foco", "simulado/regimento", "simulado/etica", "simulado/decreto-lei"]) {
       const location = router.buildLocation({ to: `/${path}` });
       expect(location.href).toBe(`/meu-guia/${path}${path ? "/" : ""}`);
     }

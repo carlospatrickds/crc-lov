@@ -84,10 +84,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Clara · UFPE + CRC-PE" },
+      { title: "CRC-PE · Painel de estudos" },
       { name: "description", content: "Estudos com menos distrações, um passo de cada vez." },
-      { name: "author", content: "Clara" },
-      { property: "og:title", content: "Clara · UFPE + CRC-PE" },
+      { property: "og:title", content: "CRC-PE · Painel de estudos" },
       { property: "og:description", content: "Estudos com menos distrações, um passo de cada vez." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

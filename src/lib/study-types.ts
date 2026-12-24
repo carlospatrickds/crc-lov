@@ -14,6 +14,12 @@ export type StudySession = {
   focus: string;
   notes: string;
   source?: "manual" | "focus";
+  /** Horário local de início, ex.: "2026-12-24T10:00:00". Ausente em registros antigos. */
+  startedAt?: string;
+  /** Horário local de término. A diferença para startedAt inclui as pausas; minutes não inclui. */
+  endedAt?: string;
+  /** Quantas vezes o cronômetro foi pausado e retomado. */
+  pauses?: number;
 };
 
 export type NoteCategory =
@@ -49,6 +55,11 @@ export type FocusTimer = {
   elapsedSeconds: number;
   startedAt: number | null;
   running: boolean;
+  /** Momento em que o bloco começou, preservado durante as pausas. */
+  firstStartedAt?: number;
+  /** Último momento de estudo antes da pausa atual. */
+  lastActiveAt?: number;
+  pauses?: number;
 };
 
 export type DistractionNote = {
@@ -69,6 +80,8 @@ export type StudyState = {
   timer: FocusTimer | null;
   distractions: DistractionNote[];
   preferredExam: ExamId;
+  /** Tópico escolhido na busca; null deixa o app sugerir o próximo pendente. */
+  selectedTopicId: string | null;
   preferredDuration: number;
   profile: StudyProfile;
 };

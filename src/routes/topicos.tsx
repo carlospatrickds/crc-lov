@@ -28,9 +28,9 @@ export const Route = createFileRoute("/topicos")({
   }),
   head: () => ({
     meta: [
-      { title: "Tópicos dos editais · Clara" },
+      { title: "Tópicos dos editais · CRC-PE" },
       { name: "description", content: "Consulte e acompanhe os 389 tópicos dos editais UFPE e CRC-PE, com links de aulas e questões." },
-      { property: "og:title", content: "Tópicos dos editais · Clara" },
+      { property: "og:title", content: "Tópicos dos editais · CRC-PE" },
       { property: "og:description", content: "Busque, filtre e avance pelos tópicos no seu ritmo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

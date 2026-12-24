@@ -24,9 +24,9 @@ export const Route = createFileRoute("/quadrix")({
     ...(typeof search["section"] === "string" && search["section"] ? { section: search["section"] } : {}),
   }),
   head: () => ({ meta: [
-    { title: "Raio-X Quadrix · Clara" },
+    { title: "Raio-X Quadrix · CRC-PE" },
     { name: "description", content: "Análises das provas Quadrix, prioridades pedagógicas e cadernos de erros por disciplina." },
-    { property: "og:title", content: "Raio-X Quadrix · Clara" },
+    { property: "og:title", content: "Raio-X Quadrix · CRC-PE" },
     { property: "og:description", content: "Consulte uma análise por vez e registre o que precisa revisar." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -58,8 +58,8 @@ function QuadrixPage() {
         <Select value={role} onValueChange={(value) => update({ role: value === "all" ? undefined : value, section: undefined })}><SelectTrigger className="h-11 rounded-xl" aria-label="Filtrar por cargo"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(roleLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="h-fit rounded-2xl border bg-card p-3 xl:sticky xl:top-6">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="h-fit min-w-0 rounded-2xl border bg-card p-3 xl:sticky xl:top-6">
           <p className="px-3 py-2 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Disciplinas</p>
           <div className="flex gap-2 overflow-x-auto pb-2 xl:flex-col xl:overflow-visible xl:pb-0">
             {analyses.map((analysis) => {

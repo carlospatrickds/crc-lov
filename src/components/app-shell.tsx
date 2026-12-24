@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BarChart3, BookOpen, CalendarRange, CircleCheckBig, Home, ListChecks, Play, Target } from "lucide-react";
+import { BarChart3, BookOpen, CalendarRange, CircleCheckBig, Clock3, Home, ListChecks, Play, Target } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,26 +10,46 @@ const navigation = [
   { to: "/biblioteca", label: "Biblioteca", icon: BookOpen },
   { to: "/quadrix", label: "Quadrix", icon: Target },
   { to: "/plano", label: "Plano", icon: CalendarRange },
+  { to: "/horas", label: "Horas", icon: Clock3 },
   { to: "/progresso", label: "Progresso", icon: BarChart3 },
 ] as const;
 
 function Brand() {
   return (
-    <Link to="/" className="group flex items-center gap-3" aria-label="Clara · página inicial">
+    <Link to="/" className="group flex items-center gap-3" aria-label="CRC-PE · página inicial">
       <span className="grid size-10 place-items-center rounded-[14px] bg-primary text-primary-foreground shadow-sm transition-transform group-hover:-rotate-3">
         <CircleCheckBig className="size-5" strokeWidth={2.2} />
       </span>
       <span>
-        <span className="block font-serif text-[26px] leading-none font-semibold tracking-tight">clara.</span>
-        <span className="mt-1 block text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">UFPE + CRC-PE</span>
+        <span className="block font-serif text-[26px] leading-none font-semibold tracking-tight">CRC-PE</span>
+        <span className="mt-1 block text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">Painel de estudos</span>
       </span>
     </Link>
   );
 }
 
+function MobileNav() {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t bg-background px-1 py-2 lg:hidden" aria-label="Navegação principal móvel">
+      {navigation.map(({ to, label, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          activeOptions={{ exact: to === "/" }}
+          className="flex min-w-[51px] flex-1 flex-col items-center gap-1 rounded-lg py-1.5 text-[10px] font-medium text-muted-foreground"
+          activeProps={{ className: "bg-primary/10 text-primary" }}
+        >
+          <Icon className="size-[18px]" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const focusPage = useRouterState({ select: (state) => state.matches.some((match) => match.routeId === "/foco") });
-  if (focusPage) return children;
+  if (focusPage) return <div className="bg-[var(--focus-background)] pb-20 lg:pb-0">{children}<MobileNav /></div>;
 
   return (
     <div className="min-h-screen bg-background">
@@ -63,24 +83,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Button asChild size="sm" className="rounded-full"><Link to="/foco"><Play className="size-3.5" />Foco</Link></Button>
       </header>
 
-      <main className="min-h-screen pb-28 lg:pb-12 lg:pl-[238px]">
+      <main className="min-h-screen overflow-x-clip pb-28 lg:pb-12 lg:pl-[238px]">
         <div className="mx-auto w-full max-w-[1220px] px-5 py-7 sm:px-8 sm:py-10 lg:px-10">{children}</div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t bg-background/96 px-2 py-2 backdrop-blur lg:hidden" aria-label="Navegação principal móvel">
-        {navigation.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={{ exact: to === "/" }}
-            className="flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] font-medium text-muted-foreground"
-            activeProps={{ className: "bg-primary/10 text-primary" }}
-          >
-            <Icon className="size-[18px]" />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <MobileNav />
     </div>
   );
 }

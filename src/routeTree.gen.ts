@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as FocoRouteImport } from './routes/foco'
+import { Route as HorasRouteImport } from './routes/horas'
 import { Route as PlanoRouteImport } from './routes/plano'
 import { Route as ProgressoRouteImport } from './routes/progresso'
 import { Route as QuadrixRouteImport } from './routes/quadrix'
@@ -31,6 +32,11 @@ const BibliotecaRoute = BibliotecaRouteImport.update({
 const FocoRoute = FocoRouteImport.update({
   id: '/foco',
   path: '/foco',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HorasRoute = HorasRouteImport.update({
+  id: '/horas',
+  path: '/horas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanoRoute = PlanoRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
   '/foco': typeof FocoRoute
+  '/horas': typeof HorasRoute
   '/plano': typeof PlanoRoute
   '/progresso': typeof ProgressoRoute
   '/quadrix': typeof QuadrixRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
   '/foco': typeof FocoRoute
+  '/horas': typeof HorasRoute
   '/plano': typeof PlanoRoute
   '/progresso': typeof ProgressoRoute
   '/quadrix': typeof QuadrixRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/biblioteca': typeof BibliotecaRoute
   '/foco': typeof FocoRoute
+  '/horas': typeof HorasRoute
   '/plano': typeof PlanoRoute
   '/progresso': typeof ProgressoRoute
   '/quadrix': typeof QuadrixRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biblioteca'
     | '/foco'
+    | '/horas'
     | '/plano'
     | '/progresso'
     | '/quadrix'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biblioteca'
     | '/foco'
+    | '/horas'
     | '/plano'
     | '/progresso'
     | '/quadrix'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biblioteca'
     | '/foco'
+    | '/horas'
     | '/plano'
     | '/progresso'
     | '/quadrix'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BibliotecaRoute: typeof BibliotecaRoute
   FocoRoute: typeof FocoRoute
+  HorasRoute: typeof HorasRoute
   PlanoRoute: typeof PlanoRoute
   ProgressoRoute: typeof ProgressoRoute
   QuadrixRoute: typeof QuadrixRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/foco'
       fullPath: '/foco'
       preLoaderRoute: typeof FocoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/horas': {
+      id: '/horas'
+      path: '/horas'
+      fullPath: '/horas'
+      preLoaderRoute: typeof HorasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plano': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BibliotecaRoute: BibliotecaRoute,
   FocoRoute: FocoRoute,
+  HorasRoute: HorasRoute,
   PlanoRoute: PlanoRoute,
   ProgressoRoute: ProgressoRoute,
   QuadrixRoute: QuadrixRoute,

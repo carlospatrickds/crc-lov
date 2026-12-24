@@ -20,9 +20,9 @@ export const Route = createFileRoute("/simulado/$norma")({
   head: ({ loaderData }) => {
     const title = loaderData ? questionSets[loaderData.norma].title : "Prática de legislação";
     return { meta: [
-      { title: `${title} · Questões | Clara` },
+      { title: `${title} · Questões | CRC-PE` },
       { name: "description", content: "Pratique legislação em uma sessão rápida de 10 questões ou no simulado completo de 100 questões, com comentários." },
-      { property: "og:title", content: `${title} · Questões | Clara` },
+      { property: "og:title", content: `${title} · Questões | CRC-PE` },
       { property: "og:description", content: "Responda no seu ritmo, entenda cada alternativa e refaça apenas os erros." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

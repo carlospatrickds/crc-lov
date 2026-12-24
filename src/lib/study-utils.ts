@@ -1,4 +1,4 @@
-import type { FocusTimer, StudyState, StudyTopic } from "@/lib/study-types";
+import type { ExamId, FocusTimer, StudySession, StudyState, StudyTopic } from "@/lib/study-types";
 import { NOTE_STORAGE_KEYS } from "@/lib/study-types";
 
 export function safeExternalUrl(value: string) {
@@ -11,6 +11,8 @@ export function safeExternalUrl(value: string) {
 }
 
 export function getNextTopic(topics: StudyTopic[], state: StudyState): StudyTopic | undefined {
+  const selected = state.selectedTopicId ? topics.find((topic) => topic.id === state.selectedTopicId) : undefined;
+  if (selected) return selected;
   const preferred = topics.find((topic) => topic.exam === state.preferredExam && !state.done[topic.id]);
   return preferred ?? topics.find((topic) => !state.done[topic.id]) ?? topics[0];
 }
@@ -91,16 +93,17 @@ export function backupFromState(state: StudyState) {
     quizResults: state.quizResults,
     distractions: state.distractions,
     preferredExam: state.preferredExam,
+    selectedTopicId: state.selectedTopicId,
     preferredDuration: state.preferredDuration,
     profile: state.profile,
     exportedAt: new Date().toISOString(),
-    app: "Clara · UFPE + CRC-PE",
+    app: "CRC-PE · Painel de estudos",
   };
 }
 
 export function sessionsToCsv(state: StudyState) {
   const rows: unknown[][] = [
-    ["data", "concurso", "disciplina", "minutos", "topico", "questoes", "acertos", "foco", "observacoes"],
+    ["data", "concurso", "disciplina", "minutos", "topico", "questoes", "acertos", "foco", "observacoes", "inicio", "fim", "minutos_corridos", "pausas"],
     ...state.sessions.map((session) => [
       session.date,
       session.exam,
@@ -111,6 +114,10 @@ export function sessionsToCsv(state: StudyState) {
       session.correct,
       session.focus,
       session.notes,
+      session.startedAt?.replace("T", " ") ?? "",
+      session.endedAt?.replace("T", " ") ?? "",
+      sessionSpan(session) ?? "",
+      session.pauses ?? "",
     ]),
   ];
   return `\ufeff${rows
@@ -123,4 +130,78 @@ export function localDateString(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+
+export function isLocalDateTime(value: unknown): value is string {
+  return typeof value === "string" && LOCAL_DATE_TIME.test(value) && !Number.isNaN(new Date(value).getTime());
+}
+
+/** Data e hora no fuso do aparelho, sem converter para UTC. */
+export function localDateTimeString(date = new Date()) {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${localDateString(date)}T${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
+
+/** Minutos corridos entre início e fim, com as pausas. Null quando o horário não foi registrado. */
+export function sessionSpan(session: Pick<StudySession, "startedAt" | "endedAt" | "minutes">): number | null {
+  if (!session.startedAt || !session.endedAt) return null;
+  const span = Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60_000);
+  return Number.isFinite(span) && span >= 0 ? Math.max(span, session.minutes) : null;
+}
+
+/** Início, fim e pausas de um bloco do cronômetro. A pausa final, depois da qual não houve estudo, fica fora. */
+export function timerWindow(timer: FocusTimer, now = Date.now()): Pick<StudySession, "startedAt" | "endedAt" | "pauses"> {
+  if (!timer.firstStartedAt) return {};
+  let end = timer.lastActiveAt ?? now;
+  if (timer.running && timer.startedAt) end = Math.min(now, timer.startedAt + (timer.totalSeconds - timer.elapsedSeconds) * 1000);
+  return {
+    startedAt: localDateTimeString(new Date(timer.firstStartedAt)),
+    endedAt: localDateTimeString(new Date(Math.max(end, timer.firstStartedAt))),
+    ...(timer.pauses ? { pauses: timer.pauses } : {}),
+  };
+}
+
+/** Monta o intervalo de um registro manual. Se o fim vier antes do início, considera que passou da meia-noite. */
+export function manualWindow(date: string, start: string, end: string): { startedAt: string; endedAt: string; span: number } | null {
+  if (!isLocalDateTime(`${date}T${start}`) || !isLocalDateTime(`${date}T${end}`) || start === end) return null;
+  const endDay = new Date(`${date}T12:00:00`);
+  if (end < start) endDay.setDate(endDay.getDate() + 1);
+  const startedAt = `${date}T${start}:00`;
+  const endedAt = `${localDateString(endDay)}T${end}:00`;
+  return { startedAt, endedAt, span: Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60_000) };
+}
+
+/** Soma o tempo líquido e compara com o tempo corrido das sessões que têm horário. */
+export function summarizeSessions(sessions: StudySession[]) {
+  let net = 0;
+  let timedNet = 0;
+  let timedSpan = 0;
+  for (const session of sessions) {
+    net += session.minutes;
+    const span = sessionSpan(session);
+    if (span === null) continue;
+    timedNet += session.minutes;
+    timedSpan += span;
+  }
+  return { net, span: timedSpan, away: timedSpan - timedNet, percent: timedSpan ? Math.round((timedNet / timedSpan) * 100) : null };
+}
+
+export function normalizeText(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+/** Busca por todas as palavras, em qualquer ordem e sem acento. Pendentes e a trilha prioritária vêm primeiro. */
+export function searchTopics(topics: StudyTopic[], query: string, exam: ExamId, done: Record<string, boolean>) {
+  const words = normalizeText(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const score = (topic: StudyTopic) =>
+    (topic.exam === exam ? 0 : 4) + (done[topic.id] ? 2 : 0) + (words.every((word) => normalizeText(topic.title).includes(word)) ? 0 : 1);
+  return topics
+    .filter((topic) => {
+      const text = normalizeText(`${topic.title} ${topic.section} ${topic.group}`);
+      return words.every((word) => text.includes(word));
+    })
+    .sort((a, b) => score(a) - score(b));
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultState } from "@/lib/study-store";
-import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, remainingForTimer, sessionsToCsv } from "@/lib/study-utils";
+import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
 import { questionSets } from "@/data/questions";
 import type { FocusTimer, StudyTopic } from "@/lib/study-types";
@@ -61,5 +61,54 @@ describe("portabilidade dos dados", () => {
     const csv = sessionsToCsv(state);
     expect(csv).toContain('"Gestão; qualidade"');
     expect(csv).toContain('"Rever ""PDCA"""');
+  });
+});
+
+describe("horas líquidas", () => {
+  const at = (time: string) => new Date(`2026-12-24T${time}`).getTime();
+
+  it("registra das 10h às 11h com 25 minutos estudados, sem contar a pausa", () => {
+    const timer: FocusTimer = { topicId: "x", totalSeconds: 1500, elapsedSeconds: 600, startedAt: at("10:45:00"), running: true, firstStartedAt: at("10:00:00"), pauses: 1 };
+    const minutes = Math.round(elapsedForTimer(timer, at("11:30:00")) / 60);
+    const window = timerWindow(timer, at("11:30:00"));
+    expect(window).toEqual({ startedAt: "2026-12-24T10:00:00", endedAt: "2026-12-24T11:00:00", pauses: 1 });
+    expect(minutes).toBe(25);
+    expect(sessionSpan({ ...window, minutes })).toBe(60);
+  });
+
+  it("não inclui a espera depois da última pausa", () => {
+    const timer: FocusTimer = { topicId: "x", totalSeconds: 1500, elapsedSeconds: 600, startedAt: null, running: false, firstStartedAt: at("10:00:00"), lastActiveAt: at("10:10:00") };
+    expect(timerWindow(timer, at("18:00:00")).endedAt).toBe("2026-12-24T10:10:00");
+  });
+
+  it("aceita registro que passa da meia-noite", () => {
+    expect(manualWindow("2026-12-31", "23:30", "00:20")).toEqual({ startedAt: "2026-12-31T23:30:00", endedAt: "2027-01-01T00:20:00", span: 50 });
+    expect(manualWindow("2026-12-24", "10:00", "10:00")).toBeNull();
+  });
+
+  it("separa sessões antigas, sem horário, do cálculo de aproveitamento", () => {
+    const base = { exam: "", subject: "", topic: "", questions: 0, correct: 0, focus: "", notes: "", date: "2026-12-24" };
+    const summary = summarizeSessions([
+      { ...base, id: "1", minutes: 25, startedAt: "2026-12-24T10:00:00", endedAt: "2026-12-24T11:00:00" },
+      { ...base, id: "2", minutes: 40 },
+    ]);
+    expect(summary).toEqual({ net: 65, span: 60, away: 35, percent: 42 });
+  });
+});
+
+describe("busca de tópicos", () => {
+  it("ignora acentos e a ordem das palavras", () => {
+    const found = searchTopics(topics, "textos interpretacao", "CRC", {});
+    expect(found[0]?.exam).toBe("CRC");
+    expect(found.some((topic) => topic.title.includes("Interpretação de Textos"))).toBe(true);
+    expect(searchTopics(topics, "   ", "CRC", {})).toHaveLength(0);
+  });
+
+  it("troca o bloco sugerido pelo tópico escolhido", () => {
+    const state = createDefaultState();
+    const chosen = topics.find((topic) => topic.exam === "CONTADOR_U");
+    state.selectedTopicId = chosen?.id ?? null;
+    expect(chosen).toBeDefined();
+    expect(getNextTopic(topics, state)?.id).toBe(chosen?.id);
   });
 });

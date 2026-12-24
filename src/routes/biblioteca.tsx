@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/biblioteca")({
   head: () => ({
     meta: [
-      { title: "Biblioteca de legislação · Clara" },
+      { title: "Biblioteca de legislação · CRC-PE" },
       { name: "description", content: "Leia as normas dos editais, acompanhe a leitura e pratique com 300 questões comentadas." },
-      { property: "og:title", content: "Biblioteca de legislação · Clara" },
+      { property: "og:title", content: "Biblioteca de legislação · CRC-PE" },
       { property: "og:description", content: "PDFs, fontes oficiais e prática em sessões curtas ou simulados completos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

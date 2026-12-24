@@ -11,7 +11,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 const pagesBuild = process.env["CLARA_GITHUB_PAGES"] === "true";
 const base = process.env["VITE_PAGES_BASE"] || "/";
-const staticPaths = ["/", "/topicos", "/biblioteca", "/quadrix", "/plano", "/progresso", "/foco", "/simulado/regimento", "/simulado/etica", "/simulado/decreto-lei"];
+const staticPaths = ["/", "/topicos", "/biblioteca", "/quadrix", "/plano", "/horas", "/progresso", "/foco", "/simulado/regimento", "/simulado/etica", "/simulado/decreto-lei"];
 
 export default defineConfig({
   ...(pagesBuild ? {
