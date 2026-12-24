@@ -14,6 +14,7 @@ import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
 import { elapsedForTimer, safeExternalUrl, sessionFromTimer } from "@/lib/study-utils";
 import { isExamOpen, openExams } from "@/lib/exam-calendar";
 import { estimateFor, groupName, questionsLabel } from "@/lib/exam-weight";
+import { topicIncidence } from "@/lib/incidence";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -124,7 +125,7 @@ function TopicsPage() {
                 <div className="flex items-center gap-1 px-3 sm:px-4">
                   <Checkbox checked={allDone} onCheckedChange={(checked) => setDone(allIds, checked === true)} aria-label={`${allDone ? "Desmarcar" : "Marcar"} todos os tópicos de ${groupTopics[0]?.group}`} className="ml-1" />
                   <AccordionTrigger className="min-w-0 rounded-md py-4 focus-visible:outline-offset-[-2px] hover:no-underline">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{groupName(groupTopics[0]?.group ?? "")}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{questions ? <><span className="font-semibold text-primary">{questions}</span> · </> : null}{doneCount} de {allIds.length} estudados</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm leading-snug font-semibold sm:text-base">{groupName(groupTopics[0]?.group ?? "")}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{questions ? <><span className="font-semibold text-primary">{questions}</span> · </> : null}{doneCount} de {allIds.length} estudados</span></span>
                   </AccordionTrigger>
                 </div>
                 <AccordionContent className="px-4 pb-4 sm:px-6">
@@ -138,13 +139,14 @@ function TopicsPage() {
                           <div className="divide-y">
                             {sectionTopics.map((topic) => {
                               const links = state.links[topic.id] ?? {};
+                              const raioX = topicIncidence(topic);
                               const granUrl = safeExternalUrl(links.gran ?? "");
                               const questUrl = safeExternalUrl(links.quest ?? "");
                               return (
                                 <article key={topic.id} className="py-3">
                                   <div className="flex items-start gap-3">
                                     <Checkbox id={`topic-${topic.id}`} checked={Boolean(state.done[topic.id])} onCheckedChange={(checked) => setDone([topic.id], checked === true)} className="mt-1" />
-                                    <div className="min-w-0 flex-1"><Label htmlFor={`topic-${topic.id}`} className={cn("cursor-pointer text-sm leading-relaxed font-normal", state.done[topic.id] && "text-muted-foreground line-through")}>{topic.title}</Label><div className="mt-2 flex flex-wrap gap-3"><button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary" onClick={() => setOpenLinks(openLinks === topic.id ? null : topic.id)} aria-expanded={openLinks === topic.id}><Link2 className="size-3" />Aulas e links<ChevronDown className={cn("size-3 transition-transform", openLinks === topic.id && "rotate-180")} /></button><Link to="/foco" onClick={() => focusTopic(topic)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Play className="size-3" />Focar neste tópico</Link></div></div>
+                                    <div className="min-w-0 flex-1"><Label htmlFor={`topic-${topic.id}`} className={cn("cursor-pointer text-sm leading-relaxed font-normal", state.done[topic.id] && "text-muted-foreground line-through")}>{topic.title}</Label>{raioX ? <p className="mt-1 text-xs text-muted-foreground"><span className="font-semibold text-primary">{raioX.main}</span> · {raioX.detail}</p> : null}<div className="mt-2 flex flex-wrap gap-3"><button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary" onClick={() => setOpenLinks(openLinks === topic.id ? null : topic.id)} aria-expanded={openLinks === topic.id}><Link2 className="size-3" />Aulas e links<ChevronDown className={cn("size-3 transition-transform", openLinks === topic.id && "rotate-180")} /></button><Link to="/foco" onClick={() => focusTopic(topic)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Play className="size-3" />Focar neste tópico</Link></div></div>
                                     {state.done[topic.id] ? <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Check className="size-3" /></span> : null}
                                   </div>
                                   {openLinks === topic.id ? <div className="mt-3 grid gap-3 rounded-xl border bg-card p-3 sm:ml-7 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor={`gran-${topic.id}`} className="text-xs">Link da aula</Label><Input id={`gran-${topic.id}`} type="url" value={links.gran ?? ""} onChange={(event) => setLink(topic.id, "gran", event.target.value)} placeholder="https://…" className="text-xs" />{granUrl ? <a href={granUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary">Abrir aula<ExternalLink className="size-3" /></a> : null}</div><div className="space-y-1.5"><Label htmlFor={`quest-${topic.id}`} className="text-xs">Caderno de questões</Label><Input id={`quest-${topic.id}`} type="url" value={links.quest ?? ""} onChange={(event) => setLink(topic.id, "quest", event.target.value)} placeholder="https://…" className="text-xs" />{questUrl ? <a href={questUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary">Abrir questões<ExternalLink className="size-3" /></a> : null}</div></div> : null}
@@ -165,7 +167,7 @@ function TopicsPage() {
           <details className="mt-4 rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
             <summary className="cursor-pointer font-semibold text-foreground">O que significa o sinal ≈</summary>
             <p className="mt-2 leading-relaxed">O edital do CRC-PE informa o total de cada área (20, 10 e 30), mas não o de cada disciplina. Os números com ≈ são estimativas feitas com provas da Quadrix para outros órgãos.</p>
-            <p className="mt-2 leading-relaxed">Básicos: em 11 de 18 concursos de 2022 a 2026, a divisão foi metade Português, um quarto Raciocínio Lógico e um quarto Informática.</p>
+            <p className="mt-2 leading-relaxed">Básicos: em 12 de 18 concursos de 2022 a 2026, a divisão foi metade Português, um quarto Raciocínio Lógico e um quarto Informática.</p>
             <p className="mt-2 leading-relaxed">{exam === "CRC" ? "Específicos: 16 provas de administrador e analista administrativo, contando só o que está neste edital. Controles, gestão documental e atendimento caíram em duas ou três delas, então esses três números têm pouca base." : "Específicos: três provas de 2025 para o cargo. Trate como ordem de grandeza."}</p>
           </details>
         ) : null}

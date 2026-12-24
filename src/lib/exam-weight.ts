@@ -28,7 +28,7 @@ type Estimate = { section: RegExp; questions: number; exams: number; repeats?: s
 
 /**
  * Estimativa por disciplina no CRC-PE; o edital só fixa o total de cada área.
- * Básicos: proporção mais comum em 18 concursos da Quadrix de 2022 a 2026 (11 deles exatamente 50/25/25), sem atualidades.
+ * Básicos: proporção mais comum em 18 concursos da Quadrix de 2022 a 2026 (12 deles exatamente 50/25/25), sem atualidades.
  * Analista: 16 provas de administrador e analista administrativo. Só contam as questões que cabem nos seis itens do CRC-PE,
  * levadas à escala de 30, com peso maior para as recentes e para o CRC-SP, e combinadas com o número de subitens do edital.
  * `exams` diz em quantas provas o assunto apareceu. Menos de quatro é base fraca.

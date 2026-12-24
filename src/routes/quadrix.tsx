@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BookMarked, Search, Target } from "lucide-react";
 import { useMemo } from "react";
 import { PageHeader } from "@/components/app-shell";
+import { IncidencePanel } from "@/components/incidence-panel";
 import { Notebook } from "@/components/notebook";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,6 +54,8 @@ function QuadrixPage() {
   return (
     <div>
       <PageHeader eyebrow="Banca organizadora" title="Raio-X Quadrix, sem excesso." description="Escolha uma disciplina por vez. As análises, fontes e ressalvas do material original estão preservadas, junto aos seus cadernos de observações." />
+      <IncidencePanel />
+
       <section className="mb-5 grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_260px]">
         <div className="relative"><Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" value={search.q ?? ""} onChange={(event) => update({ q: event.target.value || undefined })} className="h-11 rounded-xl pl-10" placeholder="Buscar probabilidade, liderança, auditoria…" aria-label="Pesquisar no Raio-X Quadrix" /></div>
         <Select value={role} onValueChange={(value) => update({ role: value === "all" ? undefined : value, section: undefined })}><SelectTrigger className="h-11 rounded-xl" aria-label="Filtrar por cargo"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(roleLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>

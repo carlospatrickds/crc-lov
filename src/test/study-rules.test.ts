@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isExamOpen, openExams, openTopics } from "@/lib/exam-calendar";
 import { compareWithExam, estimateFor } from "@/lib/exam-weight";
+import { incidence } from "@/data/incidence";
+import { frequencyText, topicIncidence } from "@/lib/incidence";
 import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
@@ -171,5 +173,24 @@ describe("peso da prova", () => {
       expect(totals).toEqual({ basic: 20, specific: 30 });
     }
     expect(estimateFor("UFPE", "Português · 20q", "4 Literária")).toBeNull();
+  });
+});
+
+describe("raio-x por assunto", () => {
+  it("soma o tamanho de cada disciplina e aponta para tópicos que existem", () => {
+    const totals = Object.fromEntries(incidence.map((group) => [group.id, Math.round(group.rows.reduce((sum, row) => sum + row.average, 0))]));
+    expect(totals).toEqual({ portugues: 10, logico: 5, informatica: 5, legislacao: 10, especificos: 15 });
+    const keys = new Set(topics.filter((topic) => topic.exam === "CRC").map((topic) => topic.id.slice(4)));
+    for (const group of incidence) for (const row of group.rows) {
+      expect(row.exams).toBeLessThanOrEqual(group.exams);
+      for (const key of row.topics) expect(keys.has(key)).toBe(true);
+    }
+  });
+
+  it("descreve a frequência em linguagem comum", () => {
+    expect(frequencyText(2.21)).toBe("≈ 2 questões por prova");
+    expect(frequencyText(0.31)).toBe("≈ 1 questão a cada 3 provas");
+    const topic = topics.find((item) => item.id === "UFPE|2|0|0");
+    expect(topic && topicIncidence(topic)).toBeNull();
   });
 });
