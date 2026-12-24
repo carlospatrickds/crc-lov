@@ -46,6 +46,7 @@ export function PriorityGuide() {
       </div>
       <div className="mt-6 space-y-2 border-t pt-4 text-sm leading-relaxed">
         <p><span className="font-semibold">Quanto isso vale:</span> os assuntos com mais peso desta lista somam cerca de {Math.round(coreQuestions)} das 60 questões. O mínimo para não ser eliminado é acertar 30, então eles são o núcleo do estudo, não tudo o que você precisa.</p>
+        <p><span className="font-semibold">Não deixe de fora:</span> gestão documental, atendimento e controles administrativos. Quase não havia provas para medir, mas podem somar cerca de metade dos específicos. Entram logo depois deste núcleo.</p>
         <p><span className="font-semibold">Como treinar:</span> monte um caderno por linha, só com questões da Quadrix, e faça de 10 a 15 por bloco. Abaixo de 60% de acerto, volte à aula. Acima de 80%, siga adiante e só revise.</p>
         <p className="text-xs text-muted-foreground">Nenhum assunto é certeza de cair. Esta ordem usa a frequência em provas anteriores.</p>
       </div>

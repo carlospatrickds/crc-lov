@@ -54,7 +54,7 @@ function QuadrixPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Banca organizadora" title="Raio-X Quadrix, sem excesso." description="Escolha uma disciplina por vez. As análises, fontes e ressalvas do material original estão preservadas, junto aos seus cadernos de observações." />
+      <PageHeader eyebrow="Banca organizadora" title="Raio-X Quadrix, sem excesso." description="Escolha uma disciplina por vez. Veja o que mais cai, por onde começar e as análises de cada matéria, com o seu caderno de observações." />
       <IncidencePanel />
       <PriorityGuide />
 
@@ -72,7 +72,7 @@ function QuadrixPage() {
               return <button key={analysis.id} type="button" disabled={!available} onClick={() => update({ section: analysis.id })} className={cn("flex min-w-[190px] items-center gap-2 rounded-xl px-3 py-3 text-left text-xs font-medium transition-colors xl:min-w-0", selected?.id === analysis.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground", !available && "hidden")}><Target className="size-3.5 shrink-0" /><span className="line-clamp-2">{analysis.title.replace(/^\d+\.\s*Raio-X Quadrix\s*[—-]?\s*/i, "")}</span></button>;
             })}
           </div>
-          <p className="mt-3 border-t px-3 pt-3 text-[11px] leading-relaxed text-muted-foreground">As prioridades são pedagógicas. Elas não substituem o edital nem preveem a prova.</p>
+          <p className="mt-3 border-t px-3 pt-3 text-[11px] leading-relaxed text-muted-foreground">As prioridades usam provas anteriores. Elas não substituem o edital nem preveem a prova.</p>
         </aside>
 
         <div className="min-w-0">
