@@ -17,7 +17,7 @@ export function BackupPanel() {
   async function exportJson() {
     const blob = new Blob([JSON.stringify(backupFromState(state), null, 2)], { type: "application/json" });
     await deliverFile(blob, "backup-crc-pe-estudos.json");
-    toast.success("Backup JSON preparado.");
+    toast.success(state.wrongQuestions.length ? `Backup preparado, com ${state.wrongQuestions.length} ${state.wrongQuestions.length === 1 ? "questão que você errou" : "questões que você errou"}.` : "Backup JSON preparado.");
   }
 
   async function exportCsv() {

@@ -18,6 +18,8 @@ import { isLocalDateTime, localDateString } from "@/lib/study-utils";
 import { gradeReview, newSchedule, type WrongQuestionInput } from "@/lib/wrong-questions";
 
 const STORAGE_KEY = "edital_estudos_ufpe_crcpe_v2";
+/** Chave própria: uma aba aberta numa versão antiga regrava a chave principal e apagaria as questões. */
+const WRONG_KEY = "crcpe_questoes_erradas_v1";
 const READING_KEY = "cfc_estudos_legislacao_v1";
 
 function emptyNotes(): StudyState["notes"] {
@@ -64,6 +66,26 @@ function normalizeWrong(item: Record<string, unknown>): WrongQuestion {
   };
 }
 
+function normalizeWrongList(value: unknown): WrongQuestion[] {
+  return (Array.isArray(value) ? value : []).filter((item): item is Record<string, unknown> => !!item && typeof item === "object").map(normalizeWrong);
+}
+
+/** Null quando a chave não existe ou está ilegível. */
+function parseWrong(value: string | null): WrongQuestion[] | null {
+  try {
+    const list: unknown = JSON.parse(value ?? "null");
+    return Array.isArray(list) ? normalizeWrongList(list) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Um arquivo salvo antes desta seção existir não traz questões: nesse caso, ficam as que já estão aqui. */
+export function replaceState(mine: StudyState, value: unknown): StudyState {
+  const next = normalizeState(value);
+  return Array.isArray((value as Record<string, unknown>)["wrongQuestions"]) ? next : { ...next, wrongQuestions: mine.wrongQuestions };
+}
+
 export function normalizeState(value: unknown): StudyState {
   const base = createDefaultState();
   if (!value || typeof value !== "object") return base;
@@ -107,7 +129,7 @@ export function normalizeState(value: unknown): StudyState {
     notes,
     reading: raw["reading"] && typeof raw["reading"] === "object" ? raw["reading"] as Record<string, boolean> : {},
     quizResults: raw["quizResults"] && typeof raw["quizResults"] === "object" ? raw["quizResults"] as Record<string, QuizResult> : {},
-    wrongQuestions: (Array.isArray(raw["wrongQuestions"]) ? raw["wrongQuestions"] : []).filter((item): item is Record<string, unknown> => !!item && typeof item === "object").map(normalizeWrong),
+    wrongQuestions: normalizeWrongList(raw["wrongQuestions"]),
     timer: raw["timer"] && typeof raw["timer"] === "object" ? raw["timer"] as FocusTimer : null,
     distractions: Array.isArray(raw["distractions"]) ? raw["distractions"] as DistractionNote[] : [],
     preferredExam: EXAM_IDS.includes(String(preferredExam)) ? preferredExam as ExamId : "CRC",
@@ -172,6 +194,8 @@ function readStoredState(): StudyState {
   if (typeof window === "undefined") return createDefaultState();
   try {
     const state = normalizeState(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}"));
+    // Sem a chave própria, aproveita as questões que a primeira versão guardou na principal.
+    state.wrongQuestions = parseWrong(window.localStorage.getItem(WRONG_KEY)) ?? state.wrongQuestions;
     const legacyReading = JSON.parse(window.localStorage.getItem(READING_KEY) ?? "{}") as Record<string, boolean>;
     const readingMap: Record<string, string> = { regimento: "regimentoLido", etica: "codigoEticaLido", "decreto-lei": "dl9295Lido", lgpd: "lgpdLido", improbidade: "improbidadeLida" };
     for (const [slug, key] of Object.entries(readingMap)) state.reading[slug] = state.reading[slug] ?? Boolean(legacyReading[key]);
@@ -220,7 +244,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const { wrongQuestions: _separate, ...main } = state;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(main));
     const readingMap: Record<string, string> = { regimento: "regimentoLido", etica: "codigoEticaLido", "decreto-lei": "dl9295Lido", lgpd: "lgpdLido", improbidade: "improbidadeLida" };
     const legacyReading: Record<string, boolean> = {};
     for (const [slug, key] of Object.entries(readingMap)) legacyReading[key] = Boolean(state.reading[slug]);
@@ -228,8 +253,14 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   }, [hydrated, state]);
 
   useEffect(() => {
+    if (hydrated) window.localStorage.setItem(WRONG_KEY, JSON.stringify(state.wrongQuestions));
+  }, [hydrated, state.wrongQuestions]);
+
+  useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY && event.newValue) setState(readStoredState());
+      if (event.key === STORAGE_KEY && event.newValue) setState((previous) => ({ ...readStoredState(), wrongQuestions: previous.wrongQuestions }));
+      const wrongQuestions = event.key === WRONG_KEY ? parseWrong(event.newValue) : null;
+      if (wrongQuestions) setState((previous) => ({ ...previous, wrongQuestions }));
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
@@ -276,7 +307,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     if (!value || typeof value !== "object") return false;
     const raw = value as Record<string, unknown>;
     if (!raw["done"] || typeof raw["done"] !== "object" || !Array.isArray(raw["sessions"])) return false;
-    setState(normalizeState(value));
+    setState((previous) => replaceState(previous, value));
     return true;
   }, []);
 

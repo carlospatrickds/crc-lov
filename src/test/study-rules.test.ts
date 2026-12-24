@@ -4,7 +4,7 @@ import { compareWithExam, estimateFor } from "@/lib/exam-weight";
 import { priorities } from "@/data/priorities";
 import { incidence } from "@/data/incidence";
 import { frequencyText, topicIncidence } from "@/lib/incidence";
-import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
+import { createDefaultState, mergeStates, normalizeState, replaceState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, normalizeText, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { filterWrong, gradeReview, isDue, newSchedule, reviewLabel, subjectOf } from "@/lib/wrong-questions";
 import { topicSets } from "@/data/topics";
@@ -240,6 +240,12 @@ describe("questões que errei", () => {
     expect(merged.wrongQuestions).toEqual([newer, other]);
     expect(mergeStates({ ...state, wrongQuestions: [newer] }, state).wrongQuestions).toEqual([newer]);
     expect(normalizeState({}).wrongQuestions).toEqual([]);
+  });
+
+  it("substituir por um arquivo antigo, sem a seção, não apaga as questões", () => {
+    const mine = { ...createDefaultState(), wrongQuestions: [base] };
+    expect(replaceState(mine, { done: {}, sessions: [] }).wrongQuestions).toEqual([base]);
+    expect(replaceState(mine, { done: {}, sessions: [], wrongQuestions: [] }).wrongQuestions).toEqual([]);
   });
 
   it("filtra por texto sem acento e dá nome próprio a cada disciplina da trilha", () => {
