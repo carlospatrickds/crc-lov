@@ -92,7 +92,7 @@ function FocusPage() {
     if (!chosen) return;
     setSelectedExam(chosen.exam);
     setSelectedTopicId(id);
-    setSelectedTopic(id);
+    setSelectedTopic(chosen);
   }
 
   function start() {

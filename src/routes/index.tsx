@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell";
 import { BackupPanel } from "@/components/backup-panel";
 import { StudyLog } from "@/components/study-log";
-import { TopicSearch } from "@/components/topic-search";
+import { TopicPicker } from "@/components/topic-picker";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -40,7 +40,7 @@ function Index() {
   const activeElapsed = state.timer ? elapsedForTimer(state.timer) : 0;
 
   function chooseTopic(topic: StudyTopic) {
-    setSelectedTopic(topic.id);
+    setSelectedTopic(topic);
     if (state.timer) toast.info("Escolhido para o próximo bloco. O bloco em andamento continua o mesmo.");
     else toast.success("Bloco alterado.");
   }
@@ -61,7 +61,7 @@ function Index() {
         </Link>
       ) : null}
 
-      <TopicSearch className="mb-5" onSelect={chooseTopic} />
+      <TopicPicker onSelect={chooseTopic} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,.8fr)]">
         <section className="relative overflow-hidden rounded-[26px] bg-primary p-6 text-primary-foreground sm:p-8" aria-labelledby="next-step-title">
