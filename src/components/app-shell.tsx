@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
-import { PROFILE_EXAM, THEME_STORAGE_KEY, type StudyTopic } from "@/lib/study-types";
+import { PROFILE_EXAM, THEME_STORAGE_KEY, type ExamId, type StudyTopic } from "@/lib/study-types";
 import { getCurrentTopic } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,9 @@ function MobileNav() {
 function useExamColor() {
   const { state, hydrated } = useStudy();
   const page = useRouterState({ select: (router) => router.matches.at(-1)?.routeId });
-  const exam = page === "/topicos" ? state.preferredExam : page === "/plano" ? PROFILE_EXAM[state.profile] : getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
+  // Em Tópicos, o cargo pode vir do endereço (?exam=…), que a própria rota já valida.
+  const viewed = useRouterState({ select: (router) => (router.matches.at(-1)?.search as { exam?: ExamId } | undefined)?.exam });
+  const exam = page === "/topicos" ? viewed ?? state.preferredExam : page === "/plano" ? PROFILE_EXAM[state.profile] : getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset["exam"] = exam;
