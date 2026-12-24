@@ -13,7 +13,7 @@ import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
 import { elapsedForTimer, safeExternalUrl, sessionFromTimer } from "@/lib/study-utils";
 import { isExamOpen, openExams } from "@/lib/exam-calendar";
-import { groupName, questionsLabel } from "@/lib/exam-weight";
+import { estimatedQuestions, groupName, questionsLabel } from "@/lib/exam-weight";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -123,7 +123,7 @@ function TopicsPage() {
               <AccordionItem key={groupKey} value={groupKey} className="overflow-hidden rounded-2xl border bg-card px-0">
                 <div className="flex items-center gap-1 px-3 sm:px-4">
                   <Checkbox checked={allDone} onCheckedChange={(checked) => setDone(allIds, checked === true)} aria-label={`${allDone ? "Desmarcar" : "Marcar"} todos os tópicos de ${groupTopics[0]?.group}`} className="ml-1" />
-                  <AccordionTrigger className="min-w-0 py-4 hover:no-underline">
+                  <AccordionTrigger className="min-w-0 rounded-md py-4 focus-visible:outline-offset-[-2px] hover:no-underline">
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{groupName(groupTopics[0]?.group ?? "")}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{questions ? <><span className="font-semibold text-primary">{questions}</span> · </> : null}{doneCount} de {allIds.length} estudados</span></span>
                   </AccordionTrigger>
                 </div>
@@ -131,9 +131,10 @@ function TopicsPage() {
                   <div className="space-y-5">
                     {[...new Set(groupTopics.map((topic) => `${topic.sectionIndex}|${topic.section}`))].map((sectionKey) => {
                       const sectionTopics = groupTopics.filter((topic) => `${topic.sectionIndex}|${topic.section}` === sectionKey);
+                      const estimate = estimatedQuestions(exam, sectionTopics[0]?.group ?? "", sectionTopics[0]?.section ?? "");
                       return (
                         <section key={sectionKey} className="rounded-xl bg-muted/40 p-3 sm:p-4">
-                          <div className="mb-2 flex items-start justify-between gap-3"><h3 className="text-sm font-semibold">{sectionTopics[0]?.section}</h3><button type="button" className="shrink-0 text-xs font-medium text-primary hover:underline" onClick={() => setDone(sectionTopics.map((topic) => topic.id), !sectionTopics.every((topic) => state.done[topic.id]))}>{sectionTopics.every((topic) => state.done[topic.id]) ? "Desmarcar seção" : "Concluir seção"}</button></div>
+                          <div className="mb-2 flex items-start justify-between gap-3"><div><h3 className="text-sm font-semibold">{sectionTopics[0]?.section}</h3>{estimate ? <p className="mt-1 text-xs text-muted-foreground"><span className="font-semibold text-primary">≈ {estimate} questões na prova</span> · valor estimado</p> : null}</div><button type="button" className="shrink-0 text-xs font-medium text-primary hover:underline" onClick={() => setDone(sectionTopics.map((topic) => topic.id), !sectionTopics.every((topic) => state.done[topic.id]))}>{sectionTopics.every((topic) => state.done[topic.id]) ? "Desmarcar seção" : "Concluir seção"}</button></div>
                           <div className="divide-y">
                             {sectionTopics.map((topic) => {
                               const links = state.links[topic.id] ?? {};
@@ -159,7 +160,15 @@ function TopicsPage() {
               </AccordionItem>
             );
           })}
-        </Accordion> : <div className="grid min-h-72 place-items-center rounded-2xl border border-dashed bg-card p-8 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-full bg-muted text-muted-foreground"><BookOpenCheck className="size-5" /></span><h2 className="mt-4 font-serif text-2xl font-semibold">Nada por aqui.</h2><p className="mt-2 text-sm text-muted-foreground">Tente outra palavra ou inclua os tópicos já estudados.</p><Button variant="outline" className="mt-4 rounded-xl" onClick={() => void navigate({ to: ".", search: { exam }, replace: true })}>Limpar filtros</Button></div></div>}
+        </Accordion> : null}
+        {groups.length > 0 && ["CRC", "ASSISTENTE", "CONTADOR_C"].includes(exam) ? (
+          <details className="mt-4 rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
+            <summary className="cursor-pointer font-semibold text-foreground">O que significa o sinal ≈</summary>
+            <p className="mt-2 leading-relaxed">O edital do CRC-PE informa o total de cada área (20, 10 e 30), mas não o de cada disciplina. Os números com ≈ são estimativas feitas a partir de provas da Quadrix de 2025 para outros conselhos. Nos conhecimentos básicos, a base são seis provas. Nos específicos, são duas ou três por cargo, então trate como uma ordem de grandeza.</p>
+            <p className="mt-2 leading-relaxed">Licitações (Analista) e Ética (Contador) não eram itens dessas provas. Nelas, o número vem só do tamanho do item no edital.</p>
+          </details>
+        ) : null}
+        {groups.length ? null : <div className="grid min-h-72 place-items-center rounded-2xl border border-dashed bg-card p-8 text-center"><div><span className="mx-auto grid size-12 place-items-center rounded-full bg-muted text-muted-foreground"><BookOpenCheck className="size-5" /></span><h2 className="mt-4 font-serif text-2xl font-semibold">Nada por aqui.</h2><p className="mt-2 text-sm text-muted-foreground">Tente outra palavra ou inclua os tópicos já estudados.</p><Button variant="outline" className="mt-4 rounded-xl" onClick={() => void navigate({ to: ".", search: { exam }, replace: true })}>Limpar filtros</Button></div></div>}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExamOpen, openExams, openTopics } from "@/lib/exam-calendar";
-import { compareWithExam } from "@/lib/exam-weight";
+import { compareWithExam, estimatedQuestions } from "@/lib/exam-weight";
 import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
@@ -157,5 +157,19 @@ describe("peso da prova", () => {
       const perArea = compareWithExam(topics, topics.filter((topic) => topic.exam === exam).map((topic) => ({ id: topic.id, date: "", exam: "", subject: "", topic: topic.title, minutes: 1, questions: 0, correct: 0, focus: "", notes: "" })), exam);
       expect(perArea?.rows.every((row) => row.minutes > 0)).toBe(true);
     }
+  });
+
+  it("as estimativas por disciplina somam o total de cada área do edital", () => {
+    for (const exam of ["CRC", "ASSISTENTE", "CONTADOR_C"] as const) {
+      const sections = new Map(topics.filter((topic) => topic.exam === exam).map((topic) => [`${topic.group}|${topic.section}`, topic]));
+      const totals: Record<string, number> = {};
+      for (const topic of sections.values()) {
+        const value = estimatedQuestions(exam, topic.group, topic.section);
+        if (value) totals[topic.group.startsWith("19.2.2 ") ? "basic" : "specific"] = (totals[topic.group.startsWith("19.2.2 ") ? "basic" : "specific"] ?? 0) + value;
+        else expect(/^19\.2\.(3|2\.5) |^Prova/.test(topic.group)).toBe(true);
+      }
+      expect(totals).toEqual({ basic: 20, specific: 30 });
+    }
+    expect(estimatedQuestions("UFPE", "Português · 20q", "4 Literária")).toBeNull();
   });
 });
