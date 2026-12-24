@@ -24,25 +24,41 @@ export function questionsLabel(exam: ExamId, group: string): string | null {
   return EXAM_AREAS[exam] ? "só na prova discursiva" : null;
 }
 
+type Estimate = { section: RegExp; questions: number; exams: number; repeats?: string };
+
 /**
  * Estimativa por disciplina no CRC-PE; o edital só fixa o total de cada área.
- * Básicos: média das proporções de seis provas da Quadrix de 2025 (CRC-SP, CRC-AM, CRA-SP, CRMV-TO, CREMAM e CORE-SE), sem atualidades.
- * Específicos: questões dessas provas que cabem nos itens do CRC-PE, combinadas com o número de subitens do edital, porque a amostra por cargo é pequena:
- * Analista: CRA-SP e CRO-AC. Assistente: CRMV-TO, CREMAM e CRC-SP. Contador: CRA-SP, CORE-SE e CRC-AM (certo/errado vale meia questão).
- * Licitações (Analista) e Ética (Contador) não eram itens daquelas provas: usam só a proporção de subitens.
+ * Básicos: proporção mais comum em 18 concursos da Quadrix de 2022 a 2026 (11 deles exatamente 50/25/25), sem atualidades.
+ * Analista: 16 provas de administrador e analista administrativo. Só contam as questões que cabem nos seis itens do CRC-PE,
+ * levadas à escala de 30, com peso maior para as recentes e para o CRC-SP, e combinadas com o número de subitens do edital.
+ * `exams` diz em quantas provas o assunto apareceu. Menos de quatro é base fraca.
+ * Assistente (CRMV-TO, CREMAM, CRC-SP) e Contador (CRA-SP, CORE-SE, CRC-AM): três provas de 2025 por cargo, mesmo método.
  */
-const BASIC: [RegExp, number][] = [[/Língua Portuguesa/, 9], [/Raciocínio Lógico/, 6], [/Informática/, 5]];
-const ESTIMATES: Partial<Record<ExamId, [RegExp, number][]>> = {
-  CRC: [...BASIC, [/^1 /, 6], [/^2 /, 6], [/^3 /, 3], [/^4 /, 6], [/^5 /, 5], [/^6 /, 4]],
-  ASSISTENTE: [...BASIC, [/^1 /, 11], [/^2 /, 4], [/^3 /, 7], [/^4 /, 3], [/^5 /, 5]],
-  CONTADOR_C: [...BASIC, [/^1 /, 7], [/^2 /, 4], [/^3 /, 5], [/^4 /, 7], [/^5 /, 7]],
+const BASIC: Estimate[] = [
+  { section: /Língua Portuguesa/, questions: 10, exams: 18 },
+  { section: /Raciocínio Lógico/, questions: 5, exams: 18 },
+  { section: /Informática/, questions: 5, exams: 18 },
+];
+const ESTIMATES: Partial<Record<ExamId, Estimate[]>> = {
+  CRC: [
+    ...BASIC,
+    { section: /^1 /, questions: 4, exams: 14, repeats: "departamentalização e estrutura (8 provas); missão, visão e análise SWOT (7); balanced scorecard (7)" },
+    { section: /^2 /, questions: 7, exams: 12, repeats: "mapeamento e modelagem de processos (11 provas); gestão e ferramentas da qualidade (10), com PDCA em 5" },
+    { section: /^3 /, questions: 4, exams: 2 },
+    { section: /^4 /, questions: 6, exams: 3 },
+    { section: /^5 /, questions: 4, exams: 10, repeats: "modalidades de licitação (8 provas); dispensa e inexigibilidade (7)" },
+    { section: /^6 /, questions: 5, exams: 2 },
+  ],
+  ASSISTENTE: [...BASIC, ...[11, 4, 7, 3, 5].map((questions, index) => ({ section: new RegExp(`^${index + 1} `), questions, exams: 3 }))],
+  CONTADOR_C: [...BASIC, ...[7, 4, 5, 7, 7].map((questions, index) => ({ section: new RegExp(`^${index + 1} `), questions, exams: 3 }))],
 };
 
-/** Quantidade estimada de questões de uma disciplina, ou null quando não há base para estimar. */
-export function estimatedQuestions(exam: ExamId, group: string, section: string): number | null {
+/** Estimativa de questões de uma disciplina, ou null quando não há base para estimar. */
+export function estimateFor(exam: ExamId, group: string, section: string) {
   const estimates = ESTIMATES[exam];
   if (!estimates || !/^19\.2\.(2|4\.\d+|5\.\d+) /.test(group)) return null;
-  return estimates.find(([pattern]) => pattern.test(section))?.[1] ?? null;
+  const found = estimates.find((item) => item.section.test(section));
+  return found ? { questions: found.questions, repeats: found.repeats ?? null, note: found.exams < 4 ? "estimativa com pouca base" : `estimado com ${found.exams} provas da Quadrix` } : null;
 }
 
 /** Tira do nome do grupo a marcação "· 20q", já que a quantidade aparece por extenso. */

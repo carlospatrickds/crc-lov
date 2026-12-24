@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExamOpen, openExams, openTopics } from "@/lib/exam-calendar";
-import { compareWithExam, estimatedQuestions } from "@/lib/exam-weight";
+import { compareWithExam, estimateFor } from "@/lib/exam-weight";
 import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
@@ -164,12 +164,12 @@ describe("peso da prova", () => {
       const sections = new Map(topics.filter((topic) => topic.exam === exam).map((topic) => [`${topic.group}|${topic.section}`, topic]));
       const totals: Record<string, number> = {};
       for (const topic of sections.values()) {
-        const value = estimatedQuestions(exam, topic.group, topic.section);
+        const value = estimateFor(exam, topic.group, topic.section)?.questions;
         if (value) totals[topic.group.startsWith("19.2.2 ") ? "basic" : "specific"] = (totals[topic.group.startsWith("19.2.2 ") ? "basic" : "specific"] ?? 0) + value;
         else expect(/^19\.2\.(3|2\.5) |^Prova/.test(topic.group)).toBe(true);
       }
       expect(totals).toEqual({ basic: 20, specific: 30 });
     }
-    expect(estimatedQuestions("UFPE", "Português · 20q", "4 Literária")).toBeNull();
+    expect(estimateFor("UFPE", "Português · 20q", "4 Literária")).toBeNull();
   });
 });

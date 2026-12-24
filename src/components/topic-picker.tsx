@@ -8,7 +8,7 @@ import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import type { StudyTopic } from "@/lib/study-types";
 import { openExams } from "@/lib/exam-calendar";
-import { estimatedQuestions, groupName, questionsLabel } from "@/lib/exam-weight";
+import { estimateFor, groupName, questionsLabel } from "@/lib/exam-weight";
 import { elapsedForTimer, formatMinutes, getCurrentTopic, sessionFromTimer } from "@/lib/study-utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -25,7 +25,7 @@ export function TopicPicker() {
   const examTopics = topics.filter((topic) => topic.exam === exam);
   const disciplineTopics = current ? examTopics.filter((topic) => disciplineKey(topic) === disciplineKey(current)) : [];
   const groups = [...new Set(examTopics.map((topic) => topic.group))];
-  const estimate = current ? estimatedQuestions(exam, current.group, current.section) : null;
+  const estimate = current ? estimateFor(exam, current.group, current.section) : null;
   const openMinutes = state.timer ? Math.floor(elapsedForTimer(state.timer) / 60) : 0;
 
   function apply(topic: StudyTopic) {
@@ -76,7 +76,7 @@ export function TopicPicker() {
               );
             })}</SelectContent>
           </Select>
-          {current && estimate ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-primary">≈ {estimate} questões na prova</span> · valor estimado</p> : null}
+          {current && estimate ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-primary">≈ {estimate.questions} questões na prova</span> · {estimate.note}</p> : null}
           {current && questionsLabel(exam, current.group) ? <p className="text-xs text-muted-foreground">{withoutNumber(groupName(current.group))}: {questionsLabel(exam, current.group)}</p> : null}
         </div>
         <div className="min-w-0 space-y-2 sm:col-span-2">
