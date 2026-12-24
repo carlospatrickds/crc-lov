@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpenCheck, Check, ChevronDown, ExternalLink, Link2, ListFilter, Play, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
-import { safeExternalUrl } from "@/lib/study-utils";
+import { elapsedForTimer, safeExternalUrl, sessionFromTimer } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/topicos")({
 function TopicsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { state, setDone, setLink, setPreferredExam, setTimer } = useStudy();
+  const { state, setDone, setLink, setPreferredExam, setSelectedTopic, setTimer, addSession } = useStudy();
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [openLinks, setOpenLinks] = useState<string | null>(null);
   const exam = search.exam ?? state.preferredExam;
@@ -73,13 +74,21 @@ function TopicsPage() {
   }
 
   function chooseExam(value: ExamId) {
+    // Um bloco aberto e nunca iniciado não pode prender a trilha.
+    if (state.timer && !state.timer.running && elapsedForTimer(state.timer) < 60) setTimer(null);
     setPreferredExam(value);
     void navigate({ to: ".", search: (previous) => ({ ...previous, exam: value }), replace: true });
     setOpenGroups([]);
   }
 
   function focusTopic(topic: StudyTopic) {
-    setPreferredExam(topic.exam);
+    if (state.timer?.topicId === topic.id) return;
+    const open = state.timer ? topics.find((item) => item.id === state.timer?.topicId) : undefined;
+    if (state.timer && open && elapsedForTimer(state.timer) >= 60) {
+      addSession(sessionFromTimer(state.timer, open));
+      toast.info("O tempo do bloco anterior foi registrado nas suas horas.");
+    }
+    setSelectedTopic(topic);
     setTimer({ topicId: topic.id, totalSeconds: state.preferredDuration * 60, elapsedSeconds: 0, startedAt: null, running: false });
   }
 

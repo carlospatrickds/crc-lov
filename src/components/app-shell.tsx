@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
-import { THEME_STORAGE_KEY, type StudyTopic } from "@/lib/study-types";
+import { PROFILE_EXAM, THEME_STORAGE_KEY, type StudyTopic } from "@/lib/study-types";
 import { getCurrentTopic } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
@@ -53,10 +53,11 @@ function MobileNav() {
   );
 }
 
-/** Aplica a cor da trilha do bloco atual em todo o site. */
+/** Aplica a cor da trilha em todo o site: a do bloco atual ou, em Tópicos e Plano, a do cargo que está na tela. */
 function useExamColor() {
   const { state, hydrated } = useStudy();
-  const exam = getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
+  const page = useRouterState({ select: (router) => router.matches.at(-1)?.routeId });
+  const exam = page === "/topicos" ? state.preferredExam : page === "/plano" ? PROFILE_EXAM[state.profile] : getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset["exam"] = exam;

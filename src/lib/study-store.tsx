@@ -12,7 +12,7 @@ import type {
   StudyTopic,
   TopicLink,
 } from "@/lib/study-types";
-import { NOTE_STORAGE_KEYS } from "@/lib/study-types";
+import { EXAM_PROFILE, NOTE_STORAGE_KEYS } from "@/lib/study-types";
 import { isLocalDateTime } from "@/lib/study-utils";
 
 const STORAGE_KEY = "edital_estudos_ufpe_crcpe_v2";
@@ -185,8 +185,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   const setTimer = useCallback((timer: FocusTimer | null) => setState((previous) => ({ ...previous, timer })), []);
   const addDistraction = useCallback((text: string) => setState((previous) => ({ ...previous, distractions: [...previous.distractions, { id: makeId(), text, date: new Date().toISOString() }] })), []);
   const removeDistraction = useCallback((id: string) => setState((previous) => ({ ...previous, distractions: previous.distractions.filter((note) => note.id !== id) })), []);
-  const setPreferredExam = useCallback((preferredExam: ExamId) => setState((previous) => ({ ...previous, preferredExam, selectedTopicId: null })), []);
-  const setSelectedTopic = useCallback((topic: Pick<StudyTopic, "id" | "exam">) => setState((previous) => ({ ...previous, selectedTopicId: topic.id, preferredExam: topic.exam })), []);
+  const setPreferredExam = useCallback((preferredExam: ExamId) => setState((previous) => ({ ...previous, preferredExam, selectedTopicId: null, profile: EXAM_PROFILE[preferredExam] ?? previous.profile })), []);
+  const setSelectedTopic = useCallback((topic: Pick<StudyTopic, "id" | "exam">) => setState((previous) => ({ ...previous, selectedTopicId: topic.id, preferredExam: topic.exam, profile: EXAM_PROFILE[topic.exam] ?? previous.profile })), []);
   const setPreferredDuration = useCallback((preferredDuration: number) => setState((previous) => ({ ...previous, preferredDuration })), []);
   const setProfile = useCallback((profile: StudyProfile) => setState((previous) => ({ ...previous, profile })), []);
   const importState = useCallback((value: unknown) => {

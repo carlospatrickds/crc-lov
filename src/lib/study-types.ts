@@ -111,6 +111,10 @@ export const NOTE_STORAGE_KEYS: Record<NoteCategory, string> = {
 /** Guarda só a trilha atual, para a cor certa aparecer antes de o app carregar. */
 export const THEME_STORAGE_KEY = "crcpe_trilha_cor";
 
+/** Plano de estudos de cada trilha. Conteúdos comuns servem a todos, então mantêm o plano atual. */
+export const EXAM_PROFILE: Partial<Record<ExamId, StudyProfile>> = { UFPE: "adm", CRC: "adm", ASSISTENTE: "ass", CONTADOR_U: "con", CONTADOR_C: "con" };
+export const PROFILE_EXAM: Record<StudyProfile, ExamId> = { adm: "CRC", ass: "ASSISTENTE", con: "CONTADOR_C" };
+
 export const EXAM_LABELS: Record<ExamId, string> = {
   UFPE: "UFPE · Administrador",
   CRC: "CRC-PE · Analista",
