@@ -17,6 +17,16 @@ const ufpe: Area[] = [
 /** Questões por área: CRC-PE, Edital nº 1/2026, item 10.1; UFPE nível E, Edital nº 12/2026, item 9.2.2. */
 const EXAM_AREAS: Partial<Record<ExamId, Area[]>> = { CRC: crc, ASSISTENTE: crc, CONTADOR_C: crc, UFPE: ufpe, CONTADOR_U: ufpe };
 
+/** Quantas questões a área do grupo tem na prova objetiva. O edital do CRC-PE só informa por área, não por disciplina. */
+export function questionsLabel(exam: ExamId, group: string): string | null {
+  const area = EXAM_AREAS[exam]?.find((item) => item.groups.test(group));
+  if (area) return `${area.questions} questões na prova`;
+  return EXAM_AREAS[exam] ? "só na prova discursiva" : null;
+}
+
+/** Tira do nome do grupo a marcação "· 20q", já que a quantidade aparece por extenso. */
+export const groupName = (group: string) => group.replace(/ · \d+q$/, "");
+
 /** Compara a parte do tempo líquido dada a cada área com a parte dela na prova objetiva. */
 export function compareWithExam(topics: StudyTopic[], sessions: StudySession[], exam: ExamId) {
   const areas = EXAM_AREAS[exam];

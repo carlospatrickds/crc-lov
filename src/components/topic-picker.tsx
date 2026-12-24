@@ -8,6 +8,7 @@ import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import type { StudyTopic } from "@/lib/study-types";
 import { openExams } from "@/lib/exam-calendar";
+import { groupName, questionsLabel } from "@/lib/exam-weight";
 import { elapsedForTimer, formatMinutes, getCurrentTopic, sessionFromTimer } from "@/lib/study-utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -68,12 +69,13 @@ export function TopicPicker() {
               const items = examTopics.filter((topic) => topic.group === group);
               return (
                 <SelectGroup key={group}>
-                  <SelectLabel>{withoutNumber(group)}</SelectLabel>
+                  <SelectLabel>{[withoutNumber(groupName(group)), questionsLabel(exam, group)].filter(Boolean).join(" · ")}</SelectLabel>
                   {items.filter((topic, index) => items.findIndex((item) => item.section === topic.section) === index).map((topic) => <SelectItem key={disciplineKey(topic)} value={disciplineKey(topic)} className="py-2">{withoutNumber(topic.section)}</SelectItem>)}
                 </SelectGroup>
               );
             })}</SelectContent>
           </Select>
+          {current && questionsLabel(exam, current.group) ? <p className="text-xs text-muted-foreground">{withoutNumber(groupName(current.group))}: {questionsLabel(exam, current.group)}</p> : null}
         </div>
         <div className="min-w-0 space-y-2 sm:col-span-2">
           <Label htmlFor="picker-topic">Assunto do bloco</Label>

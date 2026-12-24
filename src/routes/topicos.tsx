@@ -13,6 +13,7 @@ import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
 import { elapsedForTimer, safeExternalUrl, sessionFromTimer } from "@/lib/study-utils";
 import { isExamOpen, openExams } from "@/lib/exam-calendar";
+import { groupName, questionsLabel } from "@/lib/exam-weight";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -117,12 +118,13 @@ function TopicsPage() {
             const allIds = groupTopics.map((topic) => topic.id);
             const doneCount = allIds.filter((id) => state.done[id]).length;
             const allDone = doneCount === allIds.length;
+            const questions = questionsLabel(exam, groupTopics[0]?.group ?? "");
             return (
               <AccordionItem key={groupKey} value={groupKey} className="overflow-hidden rounded-2xl border bg-card px-0">
                 <div className="flex items-center gap-1 px-3 sm:px-4">
                   <Checkbox checked={allDone} onCheckedChange={(checked) => setDone(allIds, checked === true)} aria-label={`${allDone ? "Desmarcar" : "Marcar"} todos os tópicos de ${groupTopics[0]?.group}`} className="ml-1" />
                   <AccordionTrigger className="min-w-0 py-4 hover:no-underline">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{groupTopics[0]?.group}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{doneCount} de {allIds.length} estudados</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{groupName(groupTopics[0]?.group ?? "")}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{questions ? <><span className="font-semibold text-primary">{questions}</span> · </> : null}{doneCount} de {allIds.length} estudados</span></span>
                   </AccordionTrigger>
                 </div>
                 <AccordionContent className="px-4 pb-4 sm:px-6">
