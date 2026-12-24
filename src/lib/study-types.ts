@@ -1,0 +1,105 @@
+export type ExamId = "UFPE" | "CRC" | "ASSISTENTE" | "CONTADOR_U" | "CONTADOR_C" | "COMUM";
+
+export type TopicLink = { gran?: string; quest?: string };
+
+export type StudySession = {
+  id: string;
+  date: string;
+  exam: string;
+  subject: string;
+  minutes: number;
+  topic: string;
+  questions: number;
+  correct: number;
+  focus: string;
+  notes: string;
+  source?: "manual" | "focus";
+};
+
+export type NoteCategory =
+  | "quadrix"
+  | "portuguese"
+  | "administration"
+  | "accounting"
+  | "crcAnalyst"
+  | "logic"
+  | "informatics";
+
+export type NoteItem = {
+  id: string;
+  topic: string;
+  kind: string;
+  text: string;
+  source: string;
+  date: string;
+  role?: string;
+};
+
+export type QuizResult = {
+  correct: number;
+  total: number;
+  percent: number;
+  date: string;
+  mode: "quick" | "full" | "mistakes";
+};
+
+export type FocusTimer = {
+  topicId: string;
+  totalSeconds: number;
+  elapsedSeconds: number;
+  startedAt: number | null;
+  running: boolean;
+};
+
+export type DistractionNote = {
+  id: string;
+  text: string;
+  date: string;
+};
+
+export type StudyProfile = "adm" | "ass" | "con";
+
+export type StudyState = {
+  done: Record<string, boolean>;
+  links: Record<string, TopicLink>;
+  sessions: StudySession[];
+  notes: Record<NoteCategory, NoteItem[]>;
+  reading: Record<string, boolean>;
+  quizResults: Record<string, QuizResult>;
+  timer: FocusTimer | null;
+  distractions: DistractionNote[];
+  preferredExam: ExamId;
+  preferredDuration: number;
+  profile: StudyProfile;
+};
+
+export type StudyTopic = {
+  id: string;
+  exam: ExamId;
+  examLabel: string;
+  group: string;
+  section: string;
+  groupIndex: number;
+  sectionIndex: number;
+  itemIndex: number;
+  title: string;
+};
+
+export const NOTE_STORAGE_KEYS: Record<NoteCategory, string> = {
+  quadrix: "quadrixNotes",
+  portuguese: "quadrixPortugueseNotes",
+  administration: "quadrixAdministrationNotes",
+  accounting: "quadrixAccountingNotes",
+  crcAnalyst: "quadrixCrcAnalystNotes",
+  logic: "quadrixLogicNotes",
+  informatics: "quadrixInformaticsNotes",
+};
+
+export const EXAM_LABELS: Record<ExamId, string> = {
+  UFPE: "UFPE · Administrador",
+  CRC: "CRC-PE · Analista",
+  ASSISTENTE: "CRC-PE · Assistente",
+  CONTADOR_U: "UFPE · Contador",
+  CONTADOR_C: "CRC-PE · Contador",
+  COMUM: "Conteúdos comuns",
+};
