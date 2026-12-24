@@ -41,6 +41,27 @@ export type NoteItem = {
   role?: string;
 };
 
+/** Questão errada, com a explicação e a próxima revisão. */
+export type WrongQuestion = {
+  id: string;
+  exam: ExamId;
+  subject: string;
+  topic: string;
+  question: string;
+  myAnswer: string;
+  rightAnswer: string;
+  explanation: string;
+  cause: string;
+  createdAt: string;
+  /** Quantas revisões certas seguidas, no dia marcado. */
+  step: number;
+  /** Data da próxima revisão; null quando já foi aprendida. */
+  nextReview: string | null;
+  misses: number;
+  /** Última alteração, para juntar backups sem voltar atrás. */
+  updatedAt: string;
+};
+
 export type QuizResult = {
   correct: number;
   total: number;
@@ -77,6 +98,7 @@ export type StudyState = {
   notes: Record<NoteCategory, NoteItem[]>;
   reading: Record<string, boolean>;
   quizResults: Record<string, QuizResult>;
+  wrongQuestions: WrongQuestion[];
   timer: FocusTimer | null;
   distractions: DistractionNote[];
   preferredExam: ExamId;

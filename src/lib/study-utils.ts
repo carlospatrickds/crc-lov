@@ -118,6 +118,7 @@ export function backupFromState(state: StudyState) {
     ...legacyNotes,
     reading: state.reading,
     quizResults: state.quizResults,
+    wrongQuestions: state.wrongQuestions,
     distractions: state.distractions,
     preferredExam: state.preferredExam,
     selectedTopicId: state.selectedTopicId,

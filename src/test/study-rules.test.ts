@@ -6,9 +6,10 @@ import { incidence } from "@/data/incidence";
 import { frequencyText, topicIncidence } from "@/lib/incidence";
 import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, normalizeText, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
+import { filterWrong, gradeReview, isDue, newSchedule, reviewLabel, subjectOf } from "@/lib/wrong-questions";
 import { topicSets } from "@/data/topics";
 import { questionSets } from "@/data/questions";
-import type { FocusTimer, StudySession, StudyTopic } from "@/lib/study-types";
+import type { FocusTimer, StudySession, StudyTopic, WrongQuestion } from "@/lib/study-types";
 
 const topics = topicSets.topics as StudyTopic[];
 
@@ -206,6 +207,47 @@ describe("ordem de prioridade", () => {
       const query = normalizeText(step.query);
       const found = crc.filter((topic) => normalizeText(`${topic.title} ${topic.section} ${topic.group}`).includes(query));
       expect(found.some((topic) => wanted.includes(topic))).toBe(true);
+    }
+  });
+});
+
+describe("questões que errei", () => {
+  const base: WrongQuestion = { id: "q1", exam: "CRC", subject: "Língua Portuguesa", topic: "Crase", question: "Assinale o uso correto da crase.", myAnswer: "B", rightAnswer: "D", explanation: "Há fusão de artigo e preposição.", cause: "", updatedAt: "2026-12-24T10:00:00.000Z", ...newSchedule("2026-12-24") };
+
+  it("volta em 1, 7 e 30 dias e depois vira aprendida", () => {
+    expect(base.nextReview).toBe("2026-12-25");
+    expect(isDue(base, "2026-12-24")).toBe(false);
+    const second = gradeReview(base, true, "2026-12-25");
+    expect(second.nextReview).toBe("2027-01-01");
+    const third = gradeReview(second, true, "2027-01-01");
+    expect(third.nextReview).toBe("2027-01-31");
+    const last = gradeReview(third, true, "2027-01-31");
+    expect(last.nextReview).toBeNull();
+    expect(reviewLabel(last)).toBe("Aprendida");
+    expect(gradeReview(last, false, "2027-02-10")).toMatchObject({ step: 0, nextReview: "2027-02-11", misses: 2 });
+  });
+
+  it("treinar antes da hora não adia nem pula revisão", () => {
+    expect(gradeReview(base, true, "2026-12-24")).toEqual(base);
+  });
+
+  it("vai e volta pelo backup e, ao juntar, vale a versão mais nova", () => {
+    const state = { ...createDefaultState(), wrongQuestions: [base] };
+    expect(normalizeState(JSON.parse(JSON.stringify(backupFromState(state)))).wrongQuestions).toEqual([base]);
+    const newer = { ...base, explanation: "Nova", updatedAt: "2026-12-25T10:00:00.000Z" };
+    const other = { ...base, id: "q2", question: "Outra" };
+    const merged = mergeStates(state, { ...createDefaultState(), wrongQuestions: [newer, other] });
+    expect(merged.wrongQuestions).toEqual([newer, other]);
+    expect(mergeStates({ ...state, wrongQuestions: [newer] }, state).wrongQuestions).toEqual([newer]);
+    expect(normalizeState({}).wrongQuestions).toEqual([]);
+  });
+
+  it("filtra por texto sem acento e dá nome próprio a cada disciplina da trilha", () => {
+    expect(filterWrong([base], "all", "", "portugues fusao")).toHaveLength(1);
+    expect(filterWrong([base], "due", "", "", "2026-12-24")).toHaveLength(0);
+    for (const exam of ["CRC", "ASSISTENTE", "UFPE", "CONTADOR_C", "CONTADOR_U"]) {
+      const own = topics.filter((topic) => topic.exam === exam);
+      expect(new Set(own.map(subjectOf)).size).toBe(new Set(own.map((topic) => `${topic.group}|${topic.section}`)).size);
     }
   });
 });

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell";
 import { BackupPanel } from "@/components/backup-panel";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { WrongQuestions } from "@/components/wrong-questions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,8 @@ function ProgressPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[{ label: "Tempo registrado", value: formatMinutes(totalMinutes), icon: Clock3 }, { label: "Tópicos estudados", value: `${progress.completed}/${progress.total}`, icon: CheckCircle2 }, { label: "Questões registradas", value: String(totalQuestions), icon: BarChart3 }, { label: "Aproveitamento", value: `${accuracy}%`, icon: Trophy }].map(({ label, value, icon: Icon }) => <article key={label} className="rounded-2xl border bg-card p-5"><div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{label}</p><Icon className="size-4 text-primary" /></div><p className="mt-3 font-serif text-3xl font-semibold">{value}</p></article>)}
       </div>
+
+      <WrongQuestions />
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
         <section className="rounded-[22px] border bg-card p-5 sm:p-6"><div className="flex items-center justify-between"><div><h2 className="font-serif text-2xl font-semibold">Últimos 7 dias</h2><p className="mt-1 text-xs text-muted-foreground">Minutos registrados por dia</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">{formatMinutes(week.reduce((sum, day) => sum + day.minutes, 0))}</span></div><div className="mt-7 grid h-48 grid-cols-7 items-end gap-2 sm:gap-4">{week.map((day) => <div key={day.key} className="flex h-full flex-col items-center justify-end gap-2"><span className="text-[10px] text-muted-foreground">{day.minutes ? day.minutes : ""}</span><div className="flex h-full w-full max-w-10 items-end rounded-full bg-muted/70"><div className="w-full rounded-full bg-primary transition-[height]" style={{ height: `${Math.max(day.minutes ? 6 : 0, (day.minutes / maxWeekMinutes) * 100)}%` }} /></div><span className="text-xs text-muted-foreground">{day.label}</span></div>)}</div></section>

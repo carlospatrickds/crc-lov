@@ -11,9 +11,11 @@ import type {
   StudyState,
   StudyTopic,
   TopicLink,
+  WrongQuestion,
 } from "@/lib/study-types";
 import { EXAM_PROFILE, NOTE_STORAGE_KEYS } from "@/lib/study-types";
-import { isLocalDateTime } from "@/lib/study-utils";
+import { isLocalDateTime, localDateString } from "@/lib/study-utils";
+import { gradeReview, newSchedule, type WrongQuestionInput } from "@/lib/wrong-questions";
 
 const STORAGE_KEY = "edital_estudos_ufpe_crcpe_v2";
 const READING_KEY = "cfc_estudos_legislacao_v1";
@@ -30,6 +32,7 @@ export function createDefaultState(): StudyState {
     notes: emptyNotes(),
     reading: {},
     quizResults: {},
+    wrongQuestions: [],
     timer: null,
     distractions: [],
     preferredExam: "CRC",
@@ -41,6 +44,24 @@ export function createDefaultState(): StudyState {
 
 function makeId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+}
+
+const EXAM_IDS = ["UFPE", "CRC", "ASSISTENTE", "CONTADOR_U", "CONTADOR_C", "COMUM"];
+const isDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+function normalizeWrong(item: Record<string, unknown>): WrongQuestion {
+  const text = (key: string) => String(item[key] ?? "");
+  const createdAt = isDate(item["createdAt"]) ? item["createdAt"] : localDateString();
+  return {
+    id: typeof item["id"] === "string" ? item["id"] : makeId(),
+    exam: EXAM_IDS.includes(text("exam")) ? text("exam") as ExamId : "CRC",
+    subject: text("subject"), topic: text("topic"), question: text("question"), myAnswer: text("myAnswer"), rightAnswer: text("rightAnswer"), explanation: text("explanation"), cause: text("cause"),
+    createdAt,
+    step: Math.max(0, Math.floor(Number(item["step"]) || 0)),
+    nextReview: item["nextReview"] === null ? null : isDate(item["nextReview"]) ? item["nextReview"] : createdAt,
+    misses: Math.max(1, Math.floor(Number(item["misses"]) || 1)),
+    updatedAt: text("updatedAt"),
+  };
 }
 
 export function normalizeState(value: unknown): StudyState {
@@ -86,9 +107,10 @@ export function normalizeState(value: unknown): StudyState {
     notes,
     reading: raw["reading"] && typeof raw["reading"] === "object" ? raw["reading"] as Record<string, boolean> : {},
     quizResults: raw["quizResults"] && typeof raw["quizResults"] === "object" ? raw["quizResults"] as Record<string, QuizResult> : {},
+    wrongQuestions: (Array.isArray(raw["wrongQuestions"]) ? raw["wrongQuestions"] : []).filter((item): item is Record<string, unknown> => !!item && typeof item === "object").map(normalizeWrong),
     timer: raw["timer"] && typeof raw["timer"] === "object" ? raw["timer"] as FocusTimer : null,
     distractions: Array.isArray(raw["distractions"]) ? raw["distractions"] as DistractionNote[] : [],
-    preferredExam: ["UFPE", "CRC", "ASSISTENTE", "CONTADOR_U", "CONTADOR_C", "COMUM"].includes(String(preferredExam)) ? preferredExam as ExamId : "CRC",
+    preferredExam: EXAM_IDS.includes(String(preferredExam)) ? preferredExam as ExamId : "CRC",
     selectedTopicId: typeof raw["selectedTopicId"] === "string" ? raw["selectedTopicId"] : null,
     preferredDuration: [10, 15, 25, 45].includes(duration) ? duration : 25,
     profile: ["adm", "ass", "con"].includes(String(profile)) ? profile as StudyProfile : "adm",
@@ -127,8 +149,15 @@ export function mergeStates(mine: StudyState, theirs: StudyState): StudyState {
   const notes = emptyNotes();
   for (const category of Object.keys(notes) as NoteCategory[]) notes[category] = mergeList(mine.notes[category], theirs.notes[category], (note) => [note.topic, note.kind, note.text, note.source, note.date]);
   const sessions = mergeList(mine.sessions, theirs.sessions, (item) => [item.date, item.subject, item.topic, item.minutes, item.questions, item.correct, item.notes, item.startedAt ?? ""]);
+  // A mesma questão nos dois lados: fica a versão mexida por último.
+  const theirWrong = new Map(theirs.wrongQuestions.map((item) => [item.id, item]));
+  const wrongQuestions = mergeList(mine.wrongQuestions, theirs.wrongQuestions, (item) => [item.question, item.explanation]).map((item) => {
+    const other = theirWrong.get(item.id);
+    return other && other.updatedAt > item.updatedAt ? other : item;
+  });
   return {
     ...mine,
+    wrongQuestions,
     done: both(mine.done, theirs.done),
     reading: both(mine.reading, theirs.reading),
     links,
@@ -163,6 +192,10 @@ type StudyContextValue = {
   removeNote: (category: NoteCategory, id: string) => void;
   toggleReading: (slug: string) => void;
   saveQuizResult: (slug: string, result: QuizResult) => void;
+  addWrongQuestion: (question: WrongQuestionInput) => void;
+  updateWrongQuestion: (id: string, question: WrongQuestionInput) => void;
+  reviewWrongQuestion: (id: string, correct: boolean) => void;
+  removeWrongQuestion: (id: string) => void;
   setTimer: (timer: FocusTimer | null) => void;
   addDistraction: (text: string) => void;
   removeDistraction: (id: string) => void;
@@ -227,6 +260,11 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   })), []);
   const toggleReading = useCallback((slug: string) => setState((previous) => ({ ...previous, reading: { ...previous.reading, [slug]: !previous.reading[slug] } })), []);
   const saveQuizResult = useCallback((slug: string, result: QuizResult) => setState((previous) => ({ ...previous, quizResults: { ...previous.quizResults, [slug]: result } })), []);
+  const addWrongQuestion = useCallback((question: WrongQuestionInput) => setState((previous) => ({ ...previous, wrongQuestions: [...previous.wrongQuestions, { ...question, ...newSchedule(), id: makeId(), updatedAt: new Date().toISOString() }] })), []);
+  const changeWrong = useCallback((id: string, change: (item: WrongQuestion) => WrongQuestion) => setState((previous) => ({ ...previous, wrongQuestions: previous.wrongQuestions.map((item) => (item.id === id ? { ...change(item), updatedAt: new Date().toISOString() } : item)) })), []);
+  const updateWrongQuestion = useCallback((id: string, question: WrongQuestionInput) => changeWrong(id, (item) => ({ ...item, ...question })), [changeWrong]);
+  const reviewWrongQuestion = useCallback((id: string, correct: boolean) => changeWrong(id, (item) => gradeReview(item, correct)), [changeWrong]);
+  const removeWrongQuestion = useCallback((id: string) => setState((previous) => ({ ...previous, wrongQuestions: previous.wrongQuestions.filter((item) => item.id !== id) })), []);
   const setTimer = useCallback((timer: FocusTimer | null) => setState((previous) => ({ ...previous, timer })), []);
   const addDistraction = useCallback((text: string) => setState((previous) => ({ ...previous, distractions: [...previous.distractions, { id: makeId(), text, date: new Date().toISOString() }] })), []);
   const removeDistraction = useCallback((id: string) => setState((previous) => ({ ...previous, distractions: previous.distractions.filter((note) => note.id !== id) })), []);
@@ -246,8 +284,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StudyContextValue>(() => ({
     state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading,
-    saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState,
-  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState]);
+    saveQuizResult, addWrongQuestion, updateWrongQuestion, reviewWrongQuestion, removeWrongQuestion, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState,
+  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, addWrongQuestion, updateWrongQuestion, reviewWrongQuestion, removeWrongQuestion, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState]);
 
   return <StudyContext.Provider value={value}>{children}</StudyContext.Provider>;
 }

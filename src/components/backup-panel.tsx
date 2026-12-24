@@ -11,6 +11,7 @@ export function BackupPanel() {
   const { state, importState, mergeState } = useStudy();
   const fileInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<{ data: unknown; incoming: StudyState } | null>(null);
+  const newWrong = pending ? mergeStates(state, pending.incoming).wrongQuestions.length - state.wrongQuestions.length : 0;
   const newSessions = pending ? mergeStates(state, pending.incoming).sessions.length - state.sessions.length : 0;
 
   async function exportJson() {
@@ -37,7 +38,7 @@ export function BackupPanel() {
       try {
         const parsed: unknown = JSON.parse(String(reader.result));
         const raw = parsed as { sessions?: unknown; done?: unknown } | null;
-        const hasData = state.sessions.length > 0 || Object.values(state.done).some(Boolean) || Object.values(state.notes).some((notes) => notes.length > 0);
+        const hasData = state.sessions.length > 0 || state.wrongQuestions.length > 0 || Object.values(state.done).some(Boolean) || Object.values(state.notes).some((notes) => notes.length > 0);
         if (hasData && Array.isArray(raw?.sessions) && raw.done && typeof raw.done === "object") setPending({ data: parsed, incoming: normalizeState(parsed) });
         else restore(parsed);
       } catch {
@@ -63,11 +64,11 @@ export function BackupPanel() {
       </div>
       <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Como quer importar?</AlertDialogTitle><AlertDialogDescription>O arquivo tem {pending?.incoming.sessions.length ?? 0} sessões, e {newSessions} ainda não {newSessions === 1 ? "está" : "estão"} aqui. Juntar soma as duas histórias, sem repetir. Substituir apaga o que está neste navegador.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Como quer importar?</AlertDialogTitle><AlertDialogDescription>O arquivo tem {pending?.incoming.sessions.length ?? 0} sessões, e {newSessions} ainda não {newSessions === 1 ? "está" : "estão"} aqui. Questões que você errou: {pending?.incoming.wrongQuestions.length ?? 0} no arquivo, {newWrong} {newWrong === 1 ? "nova" : "novas"}. Juntar soma as duas histórias, sem repetir. Substituir apaga o que está neste navegador.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction className="border border-input bg-background! text-foreground! shadow-none hover:bg-accent!" onClick={() => { if (pending) restore(pending.data); setPending(null); }}>Substituir tudo</AlertDialogAction>
-            <AlertDialogAction onClick={() => { if (pending) { mergeState(pending.incoming); toast.success(newSessions ? `Dados juntados: ${newSessions} ${newSessions === 1 ? "sessão nova" : "sessões novas"}.` : "Dados juntados. Nenhuma sessão nova."); } setPending(null); }}>Juntar</AlertDialogAction>
+            <AlertDialogAction onClick={() => { if (pending) { mergeState(pending.incoming); toast.success(`Dados juntados. Sessões novas: ${newSessions}. Questões novas: ${newWrong}.`); } setPending(null); }}>Juntar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
