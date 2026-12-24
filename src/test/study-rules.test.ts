@@ -6,6 +6,7 @@ import { incidence } from "@/data/incidence";
 import { frequencyText, topicIncidence } from "@/lib/incidence";
 import { createDefaultState, mergeStates, normalizeState, replaceState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, normalizeText, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
+import { clearStyles, normalizeMarks, replaceRange, richSegments, toggleStyle, trimRich } from "@/lib/rich-text";
 import { filterWrong, gradeReview, isDue, newSchedule, reviewLabel, subjectOf } from "@/lib/wrong-questions";
 import { topicSets } from "@/data/topics";
 import { questionSets } from "@/data/questions";
@@ -212,7 +213,7 @@ describe("ordem de prioridade", () => {
 });
 
 describe("questões que errei", () => {
-  const base: WrongQuestion = { id: "q1", exam: "CRC", subject: "Língua Portuguesa", topic: "Crase", question: "Assinale o uso correto da crase.", myAnswer: "B", rightAnswer: "D", explanation: "Há fusão de artigo e preposição.", cause: "", updatedAt: "2026-12-24T10:00:00.000Z", ...newSchedule("2026-12-24") };
+  const base: WrongQuestion = { id: "q1", exam: "CRC", subject: "Língua Portuguesa", topic: "Crase", question: "Assinale o uso correto da crase.", myAnswer: "B", rightAnswer: "D", explanation: "Há fusão de artigo e preposição.", questionMarks: [{ start: 23, end: 29, style: "red" }], explanationMarks: [], cause: "", updatedAt: "2026-12-24T10:00:00.000Z", ...newSchedule("2026-12-24") };
 
   it("volta em 1, 7 e 30 dias e depois vira aprendida", () => {
     expect(base.nextReview).toBe("2026-12-25");
@@ -255,5 +256,25 @@ describe("questões que errei", () => {
       const own = topics.filter((topic) => topic.exam === exam);
       expect(new Set(own.map(subjectOf)).size).toBe(new Set(own.map((topic) => `${topic.group}|${topic.section}`)).size);
     }
+  });
+});
+
+describe("destaques no texto", () => {
+  it("liga, desliga, combina e não mistura vermelho com azul", () => {
+    const red = toggleStyle([], 2, 6, "red");
+    expect(toggleStyle(red, 2, 6, "red")).toEqual([]);
+    expect(toggleStyle(red, 4, 8, "blue")).toEqual([{ start: 2, end: 4, style: "red" }, { start: 4, end: 8, style: "blue" }]);
+    const both = toggleStyle(red, 0, 4, "bold");
+    expect(richSegments("abcdefgh", both).map((part) => [part.text, part.styles.join("+")])).toEqual([["ab", "bold"], ["cd", "bold+red"], ["ef", "red"], ["gh", ""]]);
+    expect(clearStyles(both, 0, 8)).toEqual([]);
+  });
+
+  it("mantém o destaque no lugar ao colar, aparar e ler dados estranhos", () => {
+    const marks = [{ start: 4, end: 7, style: "mark" as const }];
+    expect(replaceRange({ text: "abc def", marks }, 0, 3, "xyzw")).toEqual({ text: "xyzw def", marks: [{ start: 5, end: 8, style: "mark" }] });
+    expect(replaceRange({ text: "abc def", marks }, 5, 5, "--").marks).toEqual([{ start: 4, end: 9, style: "mark" }]);
+    expect(trimRich({ text: "    def\n", marks })).toEqual({ text: "def", marks: [{ start: 0, end: 3, style: "mark" }] });
+    expect(normalizeMarks([{ start: -3, end: 99, style: "bold" }, { start: 1, end: 2, style: "x" }, null, "y"], "abc")).toEqual([{ start: 0, end: 3, style: "bold" }]);
+    expect(normalizeMarks("não é lista", "abc")).toEqual([]);
   });
 });

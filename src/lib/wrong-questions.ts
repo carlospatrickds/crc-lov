@@ -6,7 +6,7 @@ export const REVIEW_DAYS = [1, 7, 30] as const;
 
 export const ERROR_CAUSES = ["Não sabia o conteúdo", "Confundi conceitos", "Errei a interpretação", "Distração ou pressa"] as const;
 
-export type WrongQuestionInput = Pick<WrongQuestion, "exam" | "subject" | "topic" | "question" | "myAnswer" | "rightAnswer" | "explanation" | "cause">;
+export type WrongQuestionInput = Pick<WrongQuestion, "exam" | "subject" | "topic" | "question" | "myAnswer" | "rightAnswer" | "explanation" | "questionMarks" | "explanationMarks" | "cause">;
 
 export function addDays(date: string, days: number) {
   const day = new Date(`${date}T12:00:00`);

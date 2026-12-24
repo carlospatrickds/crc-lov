@@ -1,3 +1,5 @@
+import type { TextMark } from "@/lib/rich-text";
+
 export type ExamId = "UFPE" | "CRC" | "ASSISTENTE" | "CONTADOR_U" | "CONTADOR_C" | "COMUM";
 
 export type TopicLink = { gran?: string; quest?: string };
@@ -51,6 +53,8 @@ export type WrongQuestion = {
   myAnswer: string;
   rightAnswer: string;
   explanation: string;
+  questionMarks: TextMark[];
+  explanationMarks: TextMark[];
   cause: string;
   createdAt: string;
   /** Quantas revisões certas seguidas, no dia marcado. */

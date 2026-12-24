@@ -15,6 +15,7 @@ import type {
 } from "@/lib/study-types";
 import { EXAM_PROFILE, NOTE_STORAGE_KEYS } from "@/lib/study-types";
 import { isLocalDateTime, localDateString } from "@/lib/study-utils";
+import { normalizeMarks } from "@/lib/rich-text";
 import { gradeReview, newSchedule, type WrongQuestionInput } from "@/lib/wrong-questions";
 
 const STORAGE_KEY = "edital_estudos_ufpe_crcpe_v2";
@@ -58,6 +59,8 @@ function normalizeWrong(item: Record<string, unknown>): WrongQuestion {
     id: typeof item["id"] === "string" ? item["id"] : makeId(),
     exam: EXAM_IDS.includes(text("exam")) ? text("exam") as ExamId : "CRC",
     subject: text("subject"), topic: text("topic"), question: text("question"), myAnswer: text("myAnswer"), rightAnswer: text("rightAnswer"), explanation: text("explanation"), cause: text("cause"),
+    questionMarks: normalizeMarks(item["questionMarks"], text("question")),
+    explanationMarks: normalizeMarks(item["explanationMarks"], text("explanation")),
     createdAt,
     step: Math.max(0, Math.floor(Number(item["step"]) || 0)),
     nextReview: item["nextReview"] === null ? null : isDate(item["nextReview"]) ? item["nextReview"] : createdAt,
