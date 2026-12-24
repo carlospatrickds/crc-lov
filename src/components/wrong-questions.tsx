@@ -66,10 +66,12 @@ export function WrongQuestions() {
   const [revealed, setRevealed] = useState(false);
   const [hits, setHits] = useState(0);
 
-  const due = items.filter((item) => isDue(item));
-  const learned = items.filter((item) => item.nextReview === null);
   const subjects = [...new Set(items.map((item) => item.subject))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const activeSubject = subjects.includes(subject) ? subject : "";
+  // A disciplina escolhida vale para a lista, as contagens e a revisão.
+  const scoped = activeSubject ? items.filter((item) => item.subject === activeSubject) : items;
+  const due = scoped.filter((item) => isDue(item));
+  const learned = scoped.filter((item) => item.nextReview === null);
   const visible = filterWrong(items, filter, activeSubject, query);
   const reviewing = queue ? items.find((item) => item.id === queue[position]) : undefined;
 
@@ -139,7 +141,7 @@ export function WrongQuestions() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-64"><h2 id="wrong-title" className="font-serif text-2xl font-semibold">Questões que errei</h2><p className="mt-1 text-sm text-muted-foreground">Guarde a questão com a explicação e refaça depois. A revisão volta em 1, 7 e 30 dias.</p></div>
         <div className="flex flex-wrap gap-2">
-          {items.length ? <Button variant={due.length ? "default" : "outline"} className="rounded-xl" onClick={() => startReview(due.length ? filterWrong(items, "due", "", "") : visible)} disabled={!due.length && !visible.length}><RotateCcw />{due.length ? `Revisar ${due.length} de hoje` : "Treinar estas"}</Button> : null}
+          {items.length ? <Button variant={due.length ? "default" : "outline"} className="rounded-xl" onClick={() => startReview(due.length ? filterWrong(items, "due", activeSubject, "") : visible)} disabled={!due.length && !visible.length}><RotateCcw />{due.length ? `Revisar ${due.length} de hoje` : "Treinar estas"}</Button> : null}
           <Button variant={due.length ? "outline" : "default"} className="rounded-xl" onClick={startNew}><Plus />Adicionar questão</Button>
         </div>
       </div>
@@ -148,13 +150,13 @@ export function WrongQuestions() {
         <div className="mt-5 rounded-xl border border-dashed p-8 text-center"><BookOpenCheck className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 text-sm font-semibold">Nenhuma questão guardada ainda.</p><p className="mt-1 text-sm text-muted-foreground">Errou uma no caderno? Cole aqui e escreva, com suas palavras, por que a resposta é aquela.</p></div>
       ) : (
         <>
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Mostrar questões">
-            {([["all", `Todas (${items.length})`], ["due", `Para hoje (${due.length})`], ["learned", `Aprendidas (${learned.length})`]] as [WrongFilter, string][]).map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-9 rounded-full border px-4 text-xs font-semibold", filter === id ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>{label}</button>)}
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-2"><Label htmlFor="wrong-filter-subject">Filtrar por disciplina</Label><Select value={activeSubject || NONE} onValueChange={(value) => { setSubject(value === NONE ? "" : value); setShowAll(false); }}><SelectTrigger id="wrong-filter-subject" className="h-auto min-h-11 rounded-xl text-left whitespace-normal"><SelectValue /></SelectTrigger><SelectContent className="max-w-[calc(100vw-2rem)]"><SelectItem value={NONE} className="py-2">{`Todas as disciplinas (${items.length})`}</SelectItem>{subjects.map((name) => <SelectItem key={name} value={name} className="py-2">{`${name} (${items.filter((item) => item.subject === name).length})`}</SelectItem>)}</SelectContent></Select></div>
+            <div className="min-w-0 space-y-2"><Label htmlFor="wrong-search">Buscar palavra ou assunto</Label><div className="relative"><Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="wrong-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setShowAll(false); }} className="h-11 rounded-xl pl-10" placeholder="Ex.: crase" /></div></div>
           </div>
-          {items.length > 3 ? <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="relative min-w-0"><Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="h-11 rounded-xl pl-10" placeholder="Buscar nas questões" aria-label="Buscar nas questões que errei" /></div>
-            <div className="min-w-0"><Select value={activeSubject || NONE} onValueChange={(value) => setSubject(value === NONE ? "" : value)}><SelectTrigger className="h-11 rounded-xl" aria-label="Filtrar por disciplina"><SelectValue /></SelectTrigger><SelectContent className="max-w-[calc(100vw-2rem)]"><SelectItem value={NONE}>Todas as disciplinas</SelectItem>{subjects.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent></Select></div>
-          </div> : null}
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Mostrar questões">
+            {([["all", `Todas (${scoped.length})`], ["due", `Para hoje (${due.length})`], ["learned", `Aprendidas (${learned.length})`]] as [WrongFilter, string][]).map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-9 rounded-full border px-4 text-xs font-semibold", filter === id ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}>{label}</button>)}
+          </div>
 
           <div className="mt-4 space-y-3">
             {visible.length === 0 ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{filter === "due" ? "Nada para revisar hoje." : filter === "learned" ? "Uma questão entra aqui depois de três revisões certas." : "Nenhuma questão com esse filtro."}</p> : visible.slice(0, showAll ? undefined : PAGE).map((item) => (
