@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
-import { elapsedForTimer, formatTimer, getNextTopic, localDateString, remainingForTimer, timerWindow } from "@/lib/study-utils";
+import { elapsedForTimer, formatTimer, getNextTopic, remainingForTimer, sessionFromTimer } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 import { TopicSearch } from "@/components/topic-search";
 
@@ -130,11 +130,9 @@ function FocusPage() {
 
   function finishSession(exitAfter = true) {
     if (!timer || !topic) return;
-    const minutes = Math.max(1, Math.round(elapsedForTimer(timer) / 60));
     const questionCount = Math.max(0, Number(questions) || 0);
     const correctCount = Math.min(questionCount, Math.max(0, Number(correct) || 0));
-    const window = timerWindow(timer);
-    addSession({ date: window.startedAt?.slice(0, 10) ?? localDateString(), exam: topic.examLabel, subject: topic.section, minutes, topic: topic.title, questions: questionCount, correct: correctCount, focus: focusLevel, notes: "Sessão realizada no modo de foco.", source: "focus", ...window });
+    addSession(sessionFromTimer(timer, topic, { questions: questionCount, correct: correctCount, focus: focusLevel }));
     if (markDone) setDone([topic.id], true);
     setTimer(null);
     setFinishOpen(false);

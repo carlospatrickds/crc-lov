@@ -1,17 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Brain, CalendarDays, Check, ChevronRight, Clock3, ListChecks, Play, RotateCcw, Sparkles } from "lucide-react";
-import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell";
 import { BackupPanel } from "@/components/backup-panel";
 import { StudyLog } from "@/components/study-log";
 import { TopicPicker } from "@/components/topic-picker";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
-import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
-import { elapsedForTimer, formatMinutes, getNextTopic, getTopicProgress, localDateString } from "@/lib/study-utils";
+import { EXAM_LABELS, type StudyTopic } from "@/lib/study-types";
+import { elapsedForTimer, formatMinutes, getCurrentTopic, getTopicProgress, localDateString } from "@/lib/study-utils";
 
 const topics = topicSets.topics as StudyTopic[];
 
@@ -30,20 +28,14 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { state, hydrated, setPreferredExam, setSelectedTopic } = useStudy();
-  const timerTopic = state.timer ? topics.find((topic) => topic.id === state.timer?.topicId) : undefined;
-  const nextTopic = timerTopic ?? getNextTopic(topics, state);
-  const progress = getTopicProgress(topics.filter((topic) => topic.exam === state.preferredExam), state.done);
+  const { state, hydrated } = useStudy();
+  const nextTopic = getCurrentTopic(topics, state);
+  const exam = nextTopic?.exam ?? state.preferredExam;
+  const progress = getTopicProgress(topics.filter((topic) => topic.exam === exam), state.done);
   const totalMinutes = state.sessions.reduce((sum, session) => sum + session.minutes, 0);
   const today = localDateString();
   const todayMinutes = state.sessions.filter((session) => session.date === today).reduce((sum, session) => sum + session.minutes, 0);
   const activeElapsed = state.timer ? elapsedForTimer(state.timer) : 0;
-
-  function chooseTopic(topic: StudyTopic) {
-    setSelectedTopic(topic);
-    if (state.timer) toast.info("Escolhido para o próximo bloco. O bloco em andamento continua o mesmo.");
-    else toast.success("Bloco alterado.");
-  }
 
   return (
     <div>
@@ -61,7 +53,7 @@ function Index() {
         </Link>
       ) : null}
 
-      <TopicPicker onSelect={chooseTopic} />
+      <TopicPicker />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,.8fr)]">
         <section className="relative overflow-hidden rounded-[26px] bg-primary p-6 text-primary-foreground sm:p-8" aria-labelledby="next-step-title">
@@ -88,11 +80,10 @@ function Index() {
 
         <section className="rounded-[26px] border bg-card p-6" aria-labelledby="rhythm-title">
           <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Seu ritmo</p><h2 id="rhythm-title" className="mt-1 font-serif text-2xl font-semibold">Sem cobrança.</h2></div><span className="grid size-10 place-items-center rounded-full bg-secondary text-secondary-foreground"><Brain className="size-5" /></span></div>
-          <div className="mt-7 flex items-end justify-between"><span className="text-sm text-muted-foreground">{EXAM_LABELS[state.preferredExam]}</span><span className="font-serif text-3xl font-semibold">{progress.percent}%</span></div>
+          <div className="mt-7 flex items-end justify-between"><span className="text-sm text-muted-foreground">{EXAM_LABELS[exam]}</span><span className="font-serif text-3xl font-semibold">{progress.percent}%</span></div>
           <Progress value={progress.percent} className="mt-3 h-2" aria-label={`${progress.percent}% dos tópicos concluídos`} />
           <p className="mt-2 text-xs text-muted-foreground">{progress.completed} de {progress.total} tópicos estudados</p>
           <div className="mt-6 grid grid-cols-2 gap-3 border-t pt-5"><div><p className="font-serif text-2xl font-semibold">{formatMinutes(todayMinutes)}</p><p className="mt-1 text-xs text-muted-foreground">registrados hoje</p></div><div><p className="font-serif text-2xl font-semibold">{formatMinutes(totalMinutes)}</p><p className="mt-1 text-xs text-muted-foreground">no histórico</p></div></div>
-          <div className="mt-5"><Select value={state.preferredExam} onValueChange={(value) => setPreferredExam(value as ExamId)}><SelectTrigger className="rounded-xl" aria-label="Concurso prioritário"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(EXAM_LABELS).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
         </section>
       </div>
 

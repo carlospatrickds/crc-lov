@@ -17,6 +17,31 @@ export function getNextTopic(topics: StudyTopic[], state: StudyState): StudyTopi
   return preferred ?? topics.find((topic) => !state.done[topic.id]) ?? topics[0];
 }
 
+/** O bloco mostrado na tela inicial: o do cronômetro aberto, senão o escolhido ou sugerido. */
+export function getCurrentTopic(topics: StudyTopic[], state: StudyState): StudyTopic | undefined {
+  const timerTopic = state.timer ? topics.find((topic) => topic.id === state.timer?.topicId) : undefined;
+  return timerTopic ?? getNextTopic(topics, state);
+}
+
+/** Sessão pronta para registrar a partir do cronômetro, só com o tempo líquido. */
+export function sessionFromTimer(timer: FocusTimer, topic: StudyTopic, details: Partial<Pick<StudySession, "questions" | "correct" | "focus">> = {}): Omit<StudySession, "id"> {
+  const window = timerWindow(timer);
+  return {
+    date: window.startedAt?.slice(0, 10) ?? localDateString(),
+    exam: topic.examLabel,
+    subject: topic.section,
+    minutes: Math.max(1, Math.round(elapsedForTimer(timer) / 60)),
+    topic: topic.title,
+    questions: 0,
+    correct: 0,
+    focus: "Não informado",
+    notes: "Sessão realizada no modo de foco.",
+    source: "focus",
+    ...details,
+    ...window,
+  };
+}
+
 export function getTopicProgress(topics: StudyTopic[], done: Record<string, boolean>) {
   const completed = topics.filter((topic) => done[topic.id]).length;
   return {
