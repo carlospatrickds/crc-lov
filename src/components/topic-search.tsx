@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type StudyTopic } from "@/lib/study-types";
+import { openTopics } from "@/lib/exam-calendar";
 import { searchTopics } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +18,7 @@ export function TopicSearch({ onSelect, className }: { onSelect: (topic: StudyTo
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const results = useMemo(() => searchTopics(topics, query, state.preferredExam, state.done), [query, state.preferredExam, state.done]);
+  const results = useMemo(() => searchTopics(openTopics(topics), query, state.preferredExam, state.done), [query, state.preferredExam, state.done]);
   const visible = results.slice(0, LIMIT);
   const expanded = open && query.trim().length > 0;
 

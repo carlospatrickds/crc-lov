@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { PROFILE_EXAM, THEME_STORAGE_KEY, type ExamId, type StudyTopic } from "@/lib/study-types";
-import { getCurrentTopic } from "@/lib/study-utils";
+import { EXAM_SUCCESSOR, isExamOpen } from "@/lib/exam-calendar";
+import { elapsedForTimer, getCurrentTopic, sessionFromTimer } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -53,13 +54,28 @@ function MobileNav() {
   );
 }
 
+/** No dia da prova a trilha some: guarda o tempo de um bloco aberto nela e passa para a trilha seguinte. */
+function useEndedExams() {
+  const { state, hydrated, setPreferredExam, setTimer, addSession } = useStudy();
+  const { timer, preferredExam } = state;
+  useEffect(() => {
+    if (!hydrated) return;
+    const topic = timer ? topics.find((item) => item.id === timer.topicId) : undefined;
+    if (timer && topic && !isExamOpen(topic.exam)) {
+      if (elapsedForTimer(timer) >= 60) addSession(sessionFromTimer(timer, topic));
+      setTimer(null);
+    }
+    if (!isExamOpen(preferredExam)) setPreferredExam(EXAM_SUCCESSOR[preferredExam] ?? "CRC");
+  }, [hydrated, timer, preferredExam, addSession, setPreferredExam, setTimer]);
+}
+
 /** Aplica a cor da trilha em todo o site: a do bloco atual ou, em Tópicos e Plano, a do cargo que está na tela. */
 function useExamColor() {
   const { state, hydrated } = useStudy();
   const page = useRouterState({ select: (router) => router.matches.at(-1)?.routeId });
   // Em Tópicos, o cargo pode vir do endereço (?exam=…), que a própria rota já valida.
   const viewed = useRouterState({ select: (router) => (router.matches.at(-1)?.search as { exam?: ExamId } | undefined)?.exam });
-  const exam = page === "/topicos" ? viewed ?? state.preferredExam : page === "/plano" ? PROFILE_EXAM[state.profile] : getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
+  const exam = page === "/topicos" ? (viewed && isExamOpen(viewed) ? viewed : state.preferredExam) : page === "/plano" ? PROFILE_EXAM[state.profile] : getCurrentTopic(topics, state)?.exam ?? state.preferredExam;
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset["exam"] = exam;
@@ -69,6 +85,7 @@ function useExamColor() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const focusPage = useRouterState({ select: (state) => state.matches.some((match) => match.routeId === "/foco") });
+  useEndedExams();
   useExamColor();
   if (focusPage) return <div className="bg-[var(--focus-background)] pb-20 lg:pb-0">{children}<MobileNav /></div>;
 

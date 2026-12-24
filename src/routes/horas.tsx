@@ -5,10 +5,13 @@ import { PageHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useStudy } from "@/lib/study-store";
-import type { StudySession } from "@/lib/study-types";
-import { formatMinutes, localDateString, sessionSpan, summarizeSessions } from "@/lib/study-utils";
+import type { StudySession, StudyTopic } from "@/lib/study-types";
+import { ExamWeight } from "@/components/exam-weight";
+import { topicSets } from "@/data/topics";
+import { formatMinutes, getCurrentTopic, localDateString, sessionSpan, summarizeSessions } from "@/lib/study-utils";
 import { cn } from "@/lib/utils";
 
+const topics = topicSets.topics as StudyTopic[];
 const periods = [{ days: 7, label: "7 dias" }, { days: 30, label: "30 dias" }, { days: 0, label: "Tudo" }];
 
 export const Route = createFileRoute("/horas")({
@@ -56,6 +59,8 @@ function HoursPage() {
           { label: "Tempo aproveitado", value: summary.percent === null ? "–" : `${summary.percent}%`, note: "estudado dentro do intervalo" },
         ].map(({ label, value, note }) => <article key={label} className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 font-serif text-3xl font-semibold">{value}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p></article>)}
       </div>
+
+      {hydrated ? <ExamWeight exam={getCurrentTopic(topics, state)?.exam ?? state.preferredExam} sessions={sessions} /> : null}
 
       <div className="mt-7 space-y-5">
         {!hydrated ? null : days.length === 0 ? (

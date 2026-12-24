@@ -1,7 +1,12 @@
+import { isExamOpen } from "@/lib/exam-calendar";
 import type { StudyProfile } from "@/lib/study-types";
 
 export type PlanPhase = { title: string; date: string; focus: string; split: string; tasks: string[] };
 export type StudyPlan = { label: string; phases: PlanPhase[]; weekly: string[] };
+
+function withoutUfpe(phase: PlanPhase): PlanPhase {
+  return { ...phase, focus: phase.focus.replace(/ \+ .*UFPE.*$/, ""), split: "100% CRC-PE", tasks: phase.tasks.filter((task) => !task.includes("UFPE")) };
+}
 
 const firstPhase: Record<StudyProfile, PlanPhase> = {
   adm: {
@@ -94,8 +99,8 @@ export function getStudyPlan(profile: StudyProfile): StudyPlan {
   return {
     label: profile === "adm" ? "Analista / Administrador" : profile === "ass" ? "Assistente Administrativo" : "Contador",
     phases: [
-      firstPhase[profile],
-      { title: "Fase 2 · Aprofundamento e consolidação", date: "25/01/2027 a 24/03/2027", focus: "CRC-PE · foco principal", split: "100% CRC-PE", tasks: secondTasks[profile] },
+      isExamOpen("UFPE") ? firstPhase[profile] : withoutUfpe(firstPhase[profile]),
+      { title: "Fase 2 · Aprofundamento e consolidação", date: "25/01/2027 a 24/03/2027", focus: "CRC-PE · foco principal", split: "100% CRC-PE", tasks: isExamOpen("UFPE") ? secondTasks[profile] : secondTasks[profile].filter((task) => !task.includes("UFPE")) },
       { title: "Fase 3 · Reta final e revisão", date: "25/03/2027 a 03/04/2027", focus: "Revisão e simulados", split: "100% revisão e questões", tasks: finalTasks[profile] },
     ],
     weekly: weekly[profile],

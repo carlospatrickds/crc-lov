@@ -1,0 +1,49 @@
+import type { ExamId, StudySession, StudyTopic } from "@/lib/study-types";
+
+type Area = { label: string; questions: number; groups: RegExp };
+
+const crc: Area[] = [
+  { label: "Conhecimentos básicos", questions: 20, groups: /^19\.2\.2 / },
+  { label: "Conhecimentos complementares", questions: 10, groups: /^19\.2\.3 / },
+  { label: "Conhecimentos específicos", questions: 30, groups: /^19\.2\.[45]\./ },
+];
+const ufpe: Area[] = [
+  { label: "Português", questions: 20, groups: /^Português/ },
+  { label: "Raciocínio Lógico", questions: 5, groups: /^Raciocínio/ },
+  { label: "Legislação do servidor", questions: 10, groups: /^Legislação/ },
+  { label: "Conhecimentos específicos", questions: 45, groups: /^Conhecimentos específicos/ },
+];
+
+/** Questões por área: CRC-PE, Edital nº 1/2026, item 10.1; UFPE nível E, Edital nº 12/2026, item 9.2.2. */
+const EXAM_AREAS: Partial<Record<ExamId, Area[]>> = { CRC: crc, ASSISTENTE: crc, CONTADOR_C: crc, UFPE: ufpe, CONTADOR_U: ufpe };
+
+/** Compara a parte do tempo líquido dada a cada área com a parte dela na prova objetiva. */
+export function compareWithExam(topics: StudyTopic[], sessions: StudySession[], exam: ExamId) {
+  const areas = EXAM_AREAS[exam];
+  if (!areas) return null;
+  const areaOf = new Map<string, number>();
+  for (const topic of topics) {
+    if (topic.exam !== exam) continue;
+    const index = areas.findIndex((area) => area.groups.test(topic.group));
+    if (index >= 0) areaOf.set(topic.title, index);
+  }
+  const minutes = areas.map(() => 0);
+  let outside = 0;
+  for (const session of sessions) {
+    const index = areaOf.get(session.topic);
+    if (index === undefined) outside += session.minutes;
+    else minutes[index] = (minutes[index] ?? 0) + session.minutes;
+  }
+  const total = minutes.reduce((sum, value) => sum + value, 0);
+  const questions = areas.reduce((sum, area) => sum + area.questions, 0);
+  const rows = areas.map((area, index) => ({
+    label: area.label,
+    questions: area.questions,
+    minutes: minutes[index] ?? 0,
+    target: Math.round((area.questions / questions) * 100),
+    actual: total ? Math.round(((minutes[index] ?? 0) / total) * 100) : 0,
+  }));
+  // Com menos de uma hora, qualquer proporção é acaso.
+  const behind = total >= 60 ? [...rows].sort((a, b) => b.target - b.actual - (a.target - a.actual))[0] : undefined;
+  return { rows, total, outside, questions, behind: behind && behind.target - behind.actual >= 10 ? behind : null };
+}

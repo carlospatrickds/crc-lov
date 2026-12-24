@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
-import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
+import { type ExamId, type StudyTopic } from "@/lib/study-types";
 import { elapsedForTimer, formatTimer, getNextTopic, remainingForTimer, sessionFromTimer } from "@/lib/study-utils";
+import { openExams } from "@/lib/exam-calendar";
 import { cn } from "@/lib/utils";
 import { TopicSearch } from "@/components/topic-search";
 
@@ -156,7 +157,7 @@ function FocusPage() {
           <div className="text-center"><p className="text-xs font-bold tracking-[0.14em] text-primary uppercase">Prepare um único bloco</p><h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-balance sm:text-5xl">O que cabe no seu agora?</h1><p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Escolha uma atividade e um tempo possível. Ao começar, o restante sai da frente.</p></div>
           <section className="mt-9 rounded-[26px] border bg-card p-5 shadow-sm sm:p-7">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2"><Label>Concurso / trilha</Label><Select value={selectedExam} onValueChange={(value) => changeExam(value as ExamId)}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(EXAM_LABELS).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-2"><Label>Concurso / trilha</Label><Select value={selectedExam} onValueChange={(value) => changeExam(value as ExamId)}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent>{openExams().map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
               <div className="space-y-2"><Label htmlFor="focus-duration">Duração</Label><div id="focus-duration" className="grid grid-cols-4 gap-2" role="group" aria-label="Duração do bloco">{[10, 15, 25, 45].map((minutes) => <button key={minutes} type="button" onClick={() => setPreferredDuration(minutes)} className={cn("h-11 rounded-xl border text-sm font-semibold transition-colors", state.preferredDuration === minutes ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent")} aria-pressed={state.preferredDuration === minutes}>{minutes}<span className="ml-0.5 text-xs font-normal">min</span></button>)}</div></div>
             </div>
             <TopicSearch className="mt-5" onSelect={(item) => chooseTopic(item.id)} />

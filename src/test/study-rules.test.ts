@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultState } from "@/lib/study-store";
+import { isExamOpen, openExams, openTopics } from "@/lib/exam-calendar";
+import { compareWithExam } from "@/lib/exam-weight";
+import { createDefaultState, mergeStates, normalizeState } from "@/lib/study-store";
 import { backupFromState, elapsedForTimer, formatTimer, getNextTopic, manualWindow, remainingForTimer, searchTopics, sessionsToCsv, sessionSpan, summarizeSessions, timerWindow } from "@/lib/study-utils";
 import { topicSets } from "@/data/topics";
 import { questionSets } from "@/data/questions";
-import type { FocusTimer, StudyTopic } from "@/lib/study-types";
+import type { FocusTimer, StudySession, StudyTopic } from "@/lib/study-types";
 
 const topics = topicSets.topics as StudyTopic[];
 
@@ -39,8 +41,8 @@ describe("continuidade e conteúdo", () => {
     expect(next?.id).not.toBe(first.id);
   });
 
-  it("preserva os 389 tópicos e as 300 questões importados", () => {
-    expect(topics).toHaveLength(389);
+  it("preserva os 484 tópicos e as 300 questões importados", () => {
+    expect(topics).toHaveLength(484);
     expect(Object.values(questionSets).reduce((sum, set) => sum + set.questions.length, 0)).toBe(300);
   });
 });
@@ -110,5 +112,50 @@ describe("busca de tópicos", () => {
     state.selectedTopicId = chosen?.id ?? null;
     expect(chosen).toBeDefined();
     expect(getNextTopic(topics, state)?.id).toBe(chosen?.id);
+  });
+});
+
+describe("trilhas com data de prova", () => {
+  it("mostra a UFPE até a véspera e some no dia da prova", () => {
+    expect(isExamOpen("UFPE", "2027-01-23")).toBe(true);
+    expect(isExamOpen("UFPE", "2027-01-24")).toBe(false);
+    expect(openExams("2027-01-24").map(([id]) => id)).toEqual(["CRC", "ASSISTENTE", "CONTADOR_C", "COMUM"]);
+    expect(openTopics(topics, "2027-01-24").some((topic) => topic.examLabel.startsWith("UFPE"))).toBe(false);
+  });
+});
+
+describe("juntar backups", () => {
+  const session = (id: string, extra: Partial<StudySession> = {}): StudySession => ({ id, date: "2026-12-24", exam: "", subject: "Português", topic: "Crase", minutes: 25, questions: 0, correct: 0, focus: "", notes: "", ...extra });
+
+  it("soma o que falta, não repete e não perde nada", () => {
+    const mine = createDefaultState();
+    const theirs = createDefaultState();
+    mine.sessions = [session("a"), session("b", { startedAt: "2026-12-24T10:00:00", endedAt: "2026-12-24T11:00:00" })];
+    theirs.sessions = [session("a"), session("c", { startedAt: "2026-12-24T15:00:00", endedAt: "2026-12-24T15:25:00" })];
+    mine.done = { x: true, y: false };
+    theirs.done = { x: false, y: true };
+    const merged = mergeStates(mine, theirs);
+    expect(merged.sessions.map((item) => item.id).sort()).toEqual(["a", "b", "c"]);
+    expect(merged.done).toEqual({ x: true, y: true });
+    expect(mergeStates(merged, theirs).sessions).toHaveLength(3);
+  });
+
+  it("reconhece sessões de backups antigos, sem id", () => {
+    const old = { done: {}, sessions: [{ ...session("") , id: undefined }, { ...session(""), id: undefined }] };
+    const mine = normalizeState(old);
+    expect(mergeStates(mine, normalizeState(old)).sessions).toHaveLength(2);
+  });
+});
+
+describe("peso da prova", () => {
+  it("cobre todos os tópicos objetivos e aponta a área mais atrasada", () => {
+    const basic = topics.find((topic) => topic.exam === "CRC" && topic.group.startsWith("19.2.2 "));
+    const result = compareWithExam(topics, [{ id: "1", date: "", exam: "", subject: "", topic: basic?.title ?? "", minutes: 90, questions: 0, correct: 0, focus: "", notes: "" }], "CRC");
+    expect(result?.rows.map((row) => row.target)).toEqual([33, 17, 50]);
+    expect(result?.behind?.label).toBe("Conhecimentos específicos");
+    for (const exam of ["UFPE", "CONTADOR_U", "CONTADOR_C", "ASSISTENTE"] as const) {
+      const perArea = compareWithExam(topics, topics.filter((topic) => topic.exam === exam).map((topic) => ({ id: topic.id, date: "", exam: "", subject: "", topic: topic.title, minutes: 1, questions: 0, correct: 0, focus: "", notes: "" })), exam);
+      expect(perArea?.rows.every((row) => row.minutes > 0)).toBe(true);
+    }
   });
 });

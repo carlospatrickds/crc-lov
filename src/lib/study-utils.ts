@@ -1,4 +1,5 @@
 import type { ExamId, FocusTimer, StudySession, StudyState, StudyTopic } from "@/lib/study-types";
+import { openTopics } from "@/lib/exam-calendar";
 import { NOTE_STORAGE_KEYS } from "@/lib/study-types";
 
 export function safeExternalUrl(value: string) {
@@ -11,10 +12,11 @@ export function safeExternalUrl(value: string) {
 }
 
 export function getNextTopic(topics: StudyTopic[], state: StudyState): StudyTopic | undefined {
-  const selected = state.selectedTopicId ? topics.find((topic) => topic.id === state.selectedTopicId) : undefined;
+  const open = openTopics(topics);
+  const selected = state.selectedTopicId ? open.find((topic) => topic.id === state.selectedTopicId) : undefined;
   if (selected) return selected;
-  const preferred = topics.find((topic) => topic.exam === state.preferredExam && !state.done[topic.id]);
-  return preferred ?? topics.find((topic) => !state.done[topic.id]) ?? topics[0];
+  const preferred = open.find((topic) => topic.exam === state.preferredExam && !state.done[topic.id]);
+  return preferred ?? open.find((topic) => !state.done[topic.id]) ?? open[0];
 }
 
 /** O bloco mostrado na tela inicial: o do cronômetro aberto, senão o escolhido ou sugerido. */

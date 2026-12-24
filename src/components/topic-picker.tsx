@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { TopicSearch } from "@/components/topic-search";
 import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
-import { EXAM_LABELS, type StudyTopic } from "@/lib/study-types";
+import type { StudyTopic } from "@/lib/study-types";
+import { openExams } from "@/lib/exam-calendar";
 import { elapsedForTimer, formatMinutes, getCurrentTopic, sessionFromTimer } from "@/lib/study-utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -56,10 +57,7 @@ export function TopicPicker() {
           <Label htmlFor="picker-exam">Ou selecione a trilha</Label>
           <Select value={exam} onValueChange={(value) => choose(firstPending(topics.filter((topic) => topic.exam === value)))}>
             <SelectTrigger id="picker-exam" className="h-11 rounded-xl bg-card"><SelectValue /></SelectTrigger>
-            <SelectContent>{Object.entries(EXAM_LABELS).map(([id, label]) => {
-              const empty = !topics.some((topic) => topic.exam === id);
-              return <SelectItem key={id} value={id} disabled={empty}>{label}{empty ? " (sem tópicos)" : ""}</SelectItem>;
-            })}</SelectContent>
+            <SelectContent>{openExams().map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="min-w-0 space-y-2">

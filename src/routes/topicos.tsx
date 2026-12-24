@@ -12,6 +12,7 @@ import { topicSets } from "@/data/topics";
 import { useStudy } from "@/lib/study-store";
 import { EXAM_LABELS, type ExamId, type StudyTopic } from "@/lib/study-types";
 import { elapsedForTimer, safeExternalUrl, sessionFromTimer } from "@/lib/study-utils";
+import { isExamOpen, openExams } from "@/lib/exam-calendar";
 import { cn } from "@/lib/utils";
 
 const topics = topicSets.topics as StudyTopic[];
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/topicos")({
   head: () => ({
     meta: [
       { title: "Tópicos dos editais · CRC-PE" },
-      { name: "description", content: "Consulte e acompanhe os 389 tópicos dos editais UFPE e CRC-PE, com links de aulas e questões." },
+      { name: "description", content: "Consulte e acompanhe os tópicos dos editais UFPE e CRC-PE, com links de aulas e questões." },
       { property: "og:title", content: "Tópicos dos editais · CRC-PE" },
       { property: "og:description", content: "Busque, filtre e avance pelos tópicos no seu ritmo." },
       { property: "og:type", content: "website" },
@@ -46,7 +47,7 @@ function TopicsPage() {
   const { state, setDone, setLink, setPreferredExam, setSelectedTopic, setTimer, addSession } = useStudy();
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [openLinks, setOpenLinks] = useState<string | null>(null);
-  const exam = search.exam ?? state.preferredExam;
+  const exam = search.exam && isExamOpen(search.exam) ? search.exam : state.preferredExam;
   const query = search.q ?? "";
   const pending = search.pending ?? false;
 
@@ -99,7 +100,7 @@ function TopicsPage() {
       <PageHeader eyebrow="Editais organizados" title="Encontre o que precisa. Só isso." description="Busque por assunto, abra uma disciplina por vez e marque o que já estudou. Seus links de aulas e questões continuam aqui." action={<Button asChild className="rounded-xl"><Link to="/foco"><Play />Ir para o foco</Link></Button>} />
 
       <div className="mb-5 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="Escolher concurso">
-        {Object.entries(EXAM_LABELS).map(([id, label]) => <button key={id} type="button" onClick={() => chooseExam(id as ExamId)} className={cn("shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors", exam === id ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground")} aria-pressed={exam === id}>{label}</button>)}
+        {openExams().map(([id, label]) => <button key={id} type="button" onClick={() => chooseExam(id)} className={cn("shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors", exam === id ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground")} aria-pressed={exam === id}>{label}</button>)}
       </div>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5" aria-label="Filtros de tópicos">

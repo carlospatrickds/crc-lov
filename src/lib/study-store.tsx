@@ -43,7 +43,7 @@ function makeId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 }
 
-function normalizeState(value: unknown): StudyState {
+export function normalizeState(value: unknown): StudyState {
   const base = createDefaultState();
   if (!value || typeof value !== "object") return base;
   const raw = value as Record<string, unknown>;
@@ -95,6 +95,50 @@ function normalizeState(value: unknown): StudyState {
   };
 }
 
+const signature = (parts: unknown[]) => JSON.stringify(parts);
+
+/** Junta duas listas sem repetir: primeiro pelo id, depois pelo conteúdo (backups antigos não tinham id). */
+function mergeList<T extends { id: string }>(mine: T[], theirs: T[], content: (item: T) => unknown[]): T[] {
+  const ids = new Set(mine.map((item) => item.id));
+  const spare = new Map<string, number>();
+  const theirIds = new Set(theirs.map((item) => item.id));
+  for (const item of mine) if (!theirIds.has(item.id)) spare.set(signature(content(item)), (spare.get(signature(content(item))) ?? 0) + 1);
+  const added = theirs.filter((item) => {
+    if (ids.has(item.id)) return false;
+    const key = signature(content(item));
+    const same = spare.get(key) ?? 0;
+    if (same) spare.set(key, same - 1);
+    return !same;
+  });
+  return [...mine, ...added];
+}
+
+/** Soma o conteúdo de um backup ao deste navegador. Preferências e cronômetro daqui não mudam. */
+export function mergeStates(mine: StudyState, theirs: StudyState): StudyState {
+  const both = (a: Record<string, boolean>, b: Record<string, boolean>) => Object.fromEntries([...Object.keys(a), ...Object.keys(b)].map((key) => [key, Boolean(a[key] || b[key])]));
+  const links: StudyState["links"] = { ...theirs.links };
+  for (const [id, link] of Object.entries(mine.links)) {
+    const gran = link.gran || theirs.links[id]?.gran;
+    const quest = link.quest || theirs.links[id]?.quest;
+    links[id] = { ...(gran ? { gran } : {}), ...(quest ? { quest } : {}) };
+  }
+  const quizResults = { ...mine.quizResults };
+  for (const [slug, result] of Object.entries(theirs.quizResults)) if (!quizResults[slug] || result.date > quizResults[slug].date) quizResults[slug] = result;
+  const notes = emptyNotes();
+  for (const category of Object.keys(notes) as NoteCategory[]) notes[category] = mergeList(mine.notes[category], theirs.notes[category], (note) => [note.topic, note.kind, note.text, note.source, note.date]);
+  const sessions = mergeList(mine.sessions, theirs.sessions, (item) => [item.date, item.subject, item.topic, item.minutes, item.questions, item.correct, item.notes, item.startedAt ?? ""]);
+  return {
+    ...mine,
+    done: both(mine.done, theirs.done),
+    reading: both(mine.reading, theirs.reading),
+    links,
+    quizResults,
+    notes,
+    sessions: sessions.sort((a, b) => (a.startedAt ?? a.date).localeCompare(b.startedAt ?? b.date)),
+    distractions: mergeList(mine.distractions, theirs.distractions, (item) => [item.text, item.date]),
+  };
+}
+
 function readStoredState(): StudyState {
   if (typeof window === "undefined") return createDefaultState();
   try {
@@ -127,6 +171,7 @@ type StudyContextValue = {
   setPreferredDuration: (minutes: number) => void;
   setProfile: (profile: StudyProfile) => void;
   importState: (value: unknown) => boolean;
+  mergeState: (incoming: StudyState) => void;
 };
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -197,10 +242,12 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  const mergeState = useCallback((incoming: StudyState) => setState((previous) => mergeStates(previous, incoming)), []);
+
   const value = useMemo<StudyContextValue>(() => ({
     state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading,
-    saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState,
-  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState]);
+    saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState,
+  }), [state, hydrated, setDone, setLink, addSession, removeSession, addNote, removeNote, toggleReading, saveQuizResult, setTimer, addDistraction, removeDistraction, setPreferredExam, setSelectedTopic, setPreferredDuration, setProfile, importState, mergeState]);
 
   return <StudyContext.Provider value={value}>{children}</StudyContext.Provider>;
 }
